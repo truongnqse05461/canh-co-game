@@ -45,7 +45,7 @@ Mở http://127.0.0.1:5199.
 
 Hai cột trên là **ước tính**. Máy đã đo thật là RTX 3060: 60 FPS ở 1080p, dùng khoảng 25% GPU.
 
-Game chạy trong trình duyệt nên dùng được trên Windows, macOS và Linux, nhưng mới thử thật trên Windows. Cần bàn phím; điện thoại chưa chơi được. Số đo và lưu ý từng hệ điều hành: [docs/cau-hinh.md](docs/cau-hinh.md).
+Game chạy trong trình duyệt nên dùng được trên Windows, macOS và Linux, nhưng mới thử thật trên Windows. Cần bàn phím (tay cầm có hỗ trợ nhưng chưa thử); điện thoại chưa chơi được. Số đo và lưu ý từng hệ điều hành: [docs/cau-hinh.md](docs/cau-hinh.md).
 
 ## Có gì trong game
 
@@ -112,6 +112,7 @@ node pipeline/do-game.mjs                                             # FPS, GPU
 
 ## Tài liệu
 
+- [Spec: từ sinh model đến gắn model và game engine](docs/spec.md)
 - [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)
 - [Cấu hình để chơi, theo từng hệ điều hành](docs/cau-hinh.md)
 - [Phân tích video](docs/phan-tich-video.md)

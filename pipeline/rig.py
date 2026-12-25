@@ -1,4 +1,4 @@
-"""Blender: gắn khung xương 12 khớp cho nhân vật T-pose và tạo 3 animation (Idle, Wave, Fly).
+"""Blender: gắn khung xương 11 xương cho nhân vật T-pose và tạo 3 animation (Idle, Wave, Fly).
 Chạy: blender -b --factory-startup -P pipeline/rig.py -- vào.glb ra.glb"""
 import bmesh, bpy, sys, math
 from mathutils import Matrix, Quaternion, Vector

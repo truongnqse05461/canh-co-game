@@ -18,7 +18,7 @@
 | CPU | 4 nhân | 6 nhân | Intel i5-14600KF |
 | RAM | 8 GB | 16 GB | 32 GB |
 | Trình duyệt | Hỗ trợ WebGL 2 | Chrome hoặc Edge bản mới | Chrome |
-| Điều khiển | Bàn phím | Bàn phím | Bàn phím |
+| Điều khiển | Bàn phím | Bàn phím | Bàn phím (tay cầm có hỗ trợ trong code, chưa thử) |
 
 Lần đầu mở game tải khoảng 9 MB tài nguyên.
 

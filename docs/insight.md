@@ -55,7 +55,7 @@ Máy: RTX 3060 12 GB, i5-14600KF, 32 GB RAM, Windows 11. Tất cả chạy qua C
 3. Dựng lại lưới cho kín, giảm còn 14.000–20.000 mặt, xoay về hướng chuẩn, trải phẳng bề mặt.
 4. Chụp model xám từ 6 góc, ghép thành một tờ, đưa Qwen-Image tô theo concept.
 5. Chấm độ khớp từng góc. Lệch thì tô lại, đạt thì dán màu lên model.
-6. Nhân vật: Blender tự gắn 13 xương và tạo 3 động tác (đứng, vẫy tay, lái).
+6. Nhân vật: Blender tự gắn 11 xương và tạo 3 động tác (đứng, vẫy tay, lái).
 7. Script tự đo vị trí mũi và buồng lái, nén, đưa vào game.
 
 ### Số đo

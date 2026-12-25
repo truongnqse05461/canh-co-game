@@ -30,7 +30,7 @@ Hai điều cần biết trước:
 | Hunyuan3D 2.1, phần tô màu | Texture | Như trên | Không tải | **Không chạy được** ở bản gốc: README chính thức ghi cần 21 GB VRAM |
 | [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) turbo | Nhạc | MIT, dùng thương mại được | 10 GB | **Chạy được** |
 | [Stable Audio Open 1.0](https://huggingface.co/stabilityai/stable-audio-open-1.0) | Tiếng động | Miễn phí nếu doanh thu dưới 1 triệu USD/năm | 5,7 GB | **Chạy được** |
-| [Blender 5.2](https://www.blender.org) + script | Gắn 13 xương, 3 động tác | GPL, sản phẩm làm ra không bị ràng buộc | 0,4 GB | **Chạy được**, dưới 3 giây mỗi nhân vật |
+| [Blender 5.2](https://www.blender.org) + script | Gắn 11 xương, 3 động tác | GPL, sản phẩm làm ra không bị ràng buộc | 0,4 GB | **Chạy được**, dưới 3 giây mỗi nhân vật |
 | [YuE 2](https://huggingface.co/m-a-p/YuE2-3B) | Nhạc có lời | Trọng số **phi thương mại** (CC BY-NC 4.0) | Không tải (7,3 GB) | **Ước tính: chạy được nhưng chậm.** Yêu cầu chính thức là Linux và 24 GB VRAM; có báo cáo thử nghiệm chạy trên Windows 8 GB |
 | [UniRig](https://github.com/VAST-AI-Research/UniRig) | Gắn xương tự động | MIT | Không tải (khoảng 6,4 GB) | **Chưa thử.** Script Blender đã đủ dùng cho nhân vật đứng dang tay |
 

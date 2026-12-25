@@ -34,8 +34,8 @@ def audio(f):
     x = np.frombuffer(ff("-i", str(f), "-f", "f32le", "-ac", "2", "-ar", "44100", "-"), np.float32).reshape(-1, 2).copy(); env = np.abs(x).max(1)
     if n.startswith("sfx_"):
         on = np.where(env > max(0.02, env.max() * 0.06))[0]; x = x[max(0, on[0] - 200):]; lim = int(44100 * {"win": 4, "skill": 2.2, "boost": 1.8}.get(n[4:], 1.3)); x = x[:lim]; k = min(len(x) // 3, 11025); x[-k:] *= np.linspace(1, 0, k)[:, None] ** 2; x *= 0.85 / max(1e-4, np.abs(x).max())
-    else:  # nhạc: bỏ phần fade cuối rồi hòa đuôi vào đầu để lặp không bị hở
-        rms = np.array([np.sqrt((x[i:i + 22050] ** 2).mean()) for i in range(0, len(x) - 22050, 22050)]); good = np.where(rms > np.median(rms) * 0.6)[0]; x = x[good[0] * 22050:(good[-1] + 1) * 22050]; k = 44100 * 2; t = np.linspace(0, 1, k)[:, None]; head = x[:k] * np.sqrt(t) + x[-k:] * np.sqrt(1 - t); x = np.concatenate([head, x[k:-k]]); x *= 0.13 / np.sqrt((x ** 2).mean()); x = np.tanh(x * 1.1) / 1.1
+    else:  # nhạc: bỏ phần fade cuối rồi hòa đuôi vào đầu, độ dài tròn ô nhịp để lặp không bị hở
+        rms = np.array([np.sqrt((x[i:i + 22050] ** 2).mean()) for i in range(0, len(x) - 22050, 22050)]); good = np.where(rms > np.median(rms) * 0.6)[0]; x = x[good[0] * 22050:(good[-1] + 1) * 22050]; k = 44100 * 2; bar = 44100 * 240 / {'menu': 104, 'race': 160}[n]; x = x[:int(int((len(x) - k) / bar) * bar) + k]; t = np.linspace(0, 1, k)[:, None]; head = x[:k] * np.sqrt(t) + x[-k:] * np.sqrt(1 - t); x = np.concatenate([head, x[k:-k]]); x *= 0.13 / np.sqrt((x ** 2).mean()); x = np.tanh(x * 1.1) / 1.1
     ff("-f", "f32le", "-ar", "44100", "-ac", "2", "-i", "-", "-c:a", "libvorbis", "-q:a", "4", str(dst), inp=x.astype(np.float32).tobytes()); print(n, "%.1fs" % (len(x) / 44100))
 with ThreadPoolExecutor(5) as ex:
     for fn, d, p in ((glb, "glb", "*.glb"), (image, "img", "*.png"), (face, "concept", "pilot_*.png"), (audio, "audio", "*.flac")): list(ex.map(fn, sorted((W / d).glob(p))))

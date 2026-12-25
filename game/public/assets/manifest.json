@@ -39,5 +39,20 @@
   "track_garden",
   "track_night"
  ],
- "audio": []
+ "audio": [
+  "menu",
+  "race",
+  "sfx_bonk",
+  "sfx_boost",
+  "sfx_box",
+  "sfx_fire",
+  "sfx_hit",
+  "sfx_lap",
+  "sfx_pop",
+  "sfx_ring",
+  "sfx_roll",
+  "sfx_skill",
+  "sfx_star",
+  "sfx_win"
+ ]
 }

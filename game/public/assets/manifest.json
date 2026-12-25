@@ -7,30 +7,28 @@
   "pilot_fox": {},
   "pilot_frog": {},
   "plane_cat": {
-   "yaw": 3.1416,
    "nose": [
     0,
-    0.092,
+    -0.046,
     0.5
    ],
    "seat": [
     0,
-    -0.033,
-    -0.262
+    -0.014,
+    0.213
    ],
-   "pilotScale": 0.431,
+   "pilotScale": 0.374,
    "prop": 0.17
   },
   "plane_fox": {
-   "yaw": 1.5708,
    "nose": [
     0,
-    -0.037,
+    -0.04,
     0.356
    ],
    "seat": [
     0,
-    -0.1,
+    -0.099,
     0.022
    ],
    "pilotScale": 0.374,
@@ -48,24 +46,9 @@
     0.013
    ],
    "pilotScale": 0.44,
-   "prop": 0.17,
-   "yaw": 0.0
-  },
-  "plane_rabbit": {
-   "yaw": 4.7124,
-   "nose": [
-    0,
-    0.0,
-    0.494
-   ],
-   "seat": [
-    0,
-    -0.004,
-    0.013
-   ],
-   "pilotScale": 0.44,
    "prop": 0.17
   },
+  "plane_rabbit": {},
   "pot": {}
  },
  "img": [

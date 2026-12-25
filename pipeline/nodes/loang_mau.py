@@ -6,6 +6,17 @@ import torch
 from scipy import ndimage as ni
 
 
+def can_khung(a, c):
+    """Qwen hay vẽ vật to/nhỏ hơn hoặc lệch vài phần trăm: co giãn ảnh tô cho khung bao trùng khung bao của lưới, chỉ khi khớp hơn. Trả về ảnh, độ khớp (IoU)."""
+    m, w = c[..., :3].min(-1) < 0.985, ni.binary_opening(a[..., :3].min(-1) < 0.925, iterations=1); iou = lambda x: (x & m).sum() / max(1, (x | m).sum())
+    if not m.any() or not w.any(): return a, 0.0
+    def box(x): i, j = np.where(x.any(1))[0], np.where(x.any(0))[0]; return i[0], i[-1], j[0], j[-1]
+    y0, y1, x0, x1 = box(m); Y0, Y1, X0, X1 = box(w); h, l = m.shape
+    gy, gx = np.meshgrid(Y0 + (np.arange(h) - y0) * (Y1 - Y0) / max(1, y1 - y0), X0 + (np.arange(l) - x0) * (X1 - X0) / max(1, x1 - x0), indexing="ij")
+    b = np.stack([ni.map_coordinates(a[..., k], [gy, gx], order=1, mode="constant", cval=1.0) for k in range(3)], -1).astype(np.float32); u, v = iou(w), iou(b.min(-1) < 0.925)
+    return (b, float(v)) if v > u + 0.01 else (a, float(u))
+
+
 class LoangMau:
     @classmethod
     def INPUT_TYPES(s): return {"required": {"anh": ("IMAGE",), "dat_set": ("IMAGE",), "co_vien": ("INT", {"default": 4, "min": 0, "max": 32})}}
@@ -14,7 +25,7 @@ class LoangMau:
     def chay(self, anh, dat_set, co_vien):
         out = []
         for a, c in zip(anh.cpu().numpy(), dat_set.cpu().numpy()):
-            m = c[..., :3].min(-1) < 0.985
+            a, _ = can_khung(a[..., :3], c); m = c[..., :3].min(-1) < 0.985
             e = ni.binary_erosion(m, iterations=co_vien) if co_vien else m
             thin = m & ~ni.binary_dilation(e, iterations=co_vien + 2)  # chi tiết mảnh bị co mất: giữ lõi của nó
             w = a[..., :3].min(-1) > 0.9; lab, _ = ni.label(w); ids = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]])); bg = np.isin(lab, ids[ids > 0])

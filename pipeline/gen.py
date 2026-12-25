@@ -12,10 +12,10 @@ CON = {**{f"plane_{k}": f"{A.PL}. The design: {v}. {A.STYLE}" for k, v in A.PLAN
 def todo(names, d, ext): return [x for x in (arg or names) if x in names and (redo or not (d / f"{x}.{ext}").exists())]
 fail = 0
 def khop(files):  # tô có đúng chỗ không: so bóng của lưới xám với bóng của ảnh đã tô ở 5 góc dùng để nướng, kèm độ xám
-    import numpy as np; from PIL import Image
+    import numpy as np; from PIL import Image; from nodes.loang_mau import can_khung
     a, b = (np.asarray(Image.open([f for f in files if ("_mau_" in f.name) == k and f.suffix == ".png"][-1]).convert("RGB").resize((1536, 1024))).astype(int) for k in (False, True)); r = []
     for i in range(5):
-        x, y = (z[512 * (i // 3):512 * (i // 3) + 512, 512 * (i % 3):512 * (i % 3) + 512] for z in (a, b)); m, w = x.min(2) < 250, y.min(2) < 236; r.append((float((m & w).sum() / (m | w).sum()), float((np.ptp(y, 2)[m] < 14).mean())))
+        x, y = (z[512 * (i // 3):512 * (i // 3) + 512, 512 * (i % 3):512 * (i % 3) + 512] for z in (a, b)); y, t = can_khung(y / 255.0, x / 255.0); r.append((t, float((np.ptp(y, 2)[x.min(2) < 250] < 0.055).mean())))
     g0 = min(g for _, g in r); return [round(t * (1 - max(0, g - g0 - 0.35)), 2) for t, g in r]  # một góc xám hơn hẳn góc khác = quên tô
 def job(name, graph, out, pick, thu=None):  # thu(k): graph tô lại với hạt giống khác khi màu lệch khỏi lưới
     global fail
@@ -23,8 +23,8 @@ def job(name, graph, out, pick, thu=None):  # thu(k): graph tô lại với hạ
         fs = run(graph, name)
         if thu:
             best = (min(khop(fs)), fs); print("  khớp", khop(fs), flush=True)
-            for k in (1, 2, 3):
-                if best[0] >= 0.8: break
+            for k in (1, 2):
+                if best[0] >= 0.72: break
                 fs = run(thu(k * 100), name + f" (tô lại {k})"); print("  khớp", khop(fs), flush=True); best = max(best, (min(khop(fs)), fs), key=lambda t: t[0])
             fs = best[1]
         shutil.copy([f for f in fs if pick in str(f).replace("\\", "/")][-1], out)

@@ -1,11 +1,17 @@
 {
  "models": {
   "bush": {},
+  "can": {},
   "gift": {},
   "mushroom": {},
   "pilot_cat": {},
+  "pilot_duck": {},
   "pilot_fox": {},
   "pilot_frog": {},
+  "pilot_hedgehog": {},
+  "pilot_owl": {},
+  "pilot_panda": {},
+  "pilot_rabbit": {},
   "plane_cat": {
    "nose": [
     0,
@@ -18,6 +24,20 @@
     0.213
    ],
    "pilotScale": 0.374,
+   "prop": 0.17
+  },
+  "plane_duck": {
+   "nose": [
+    0,
+    -0.039,
+    0.337
+   ],
+   "seat": [
+    0,
+    -0.038,
+    0.022
+   ],
+   "pilotScale": 0.431,
    "prop": 0.17
   },
   "plane_fox": {
@@ -48,8 +68,64 @@
    "pilotScale": 0.44,
    "prop": 0.17
   },
-  "plane_rabbit": {},
-  "pot": {}
+  "plane_hedgehog": {
+   "nose": [
+    0,
+    -0.004,
+    0.268
+   ],
+   "seat": [
+    0,
+    0.001,
+    -0.078
+   ],
+   "pilotScale": 0.44,
+   "prop": 0.17
+  },
+  "plane_owl": {
+   "nose": [
+    0,
+    -0.019,
+    0.339
+   ],
+   "seat": [
+    0,
+    -0.046,
+    0.022
+   ],
+   "pilotScale": 0.316,
+   "prop": 0.17
+  },
+  "plane_panda": {
+   "nose": [
+    0,
+    -0.098,
+    0.366
+   ],
+   "seat": [
+    0,
+    -0.149,
+    0.005
+   ],
+   "pilotScale": 0.44,
+   "prop": 0.17
+  },
+  "plane_rabbit": {
+   "nose": [
+    0,
+    0.004,
+    0.494
+   ],
+   "seat": [
+    0,
+    -0.004,
+    -0.053
+   ],
+   "pilotScale": 0.44,
+   "prop": 0.17
+  },
+  "pot": {},
+  "snail": {}
  },
  "img": [
   "bark",

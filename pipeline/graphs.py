@@ -38,6 +38,7 @@ def shape(img, faces=16000, seed=1, steps=30, octree=256):
          "d": n("VAEDecodeHunyuan3D", samples=["k", 0], vae=["c", 2], num_chunks=8000, octree_resolution=octree), "m": n("VoxelToMesh", voxel=["d", 0], algorithm="surface net", threshold=0.6)}
     g["dec"] = n("DecimateMesh", mesh=["m", 0], target_face_count=faces, placement_mode="midpoint")
     g["uv"] = n("UnwrapMesh", mesh=["dec", 0], segmenter="pec", resolution=1024, padding=2, weld_distance=0.0)
+    g["uw"] = g["uv"]; g["uv"] = n("MeshSmoothNormals", mesh=["uw", 0], crease_angle=50.0)
     g["cam"] = n("CreateCameraOrbit", camera_info=["uv", 0], count=4, yaw=360.0, pitch=0.0, poles="top and bottom", start_yaw=0.0, start_pitch=12.0)
     g["r"] = n("RenderMesh", mesh=["uv", 0], mode="solid", width=768, height=768, background="#ffffff", camera_info=["cam", 0])
     return g
@@ -56,7 +57,7 @@ def grid(g, src, p="g"):  # 6 góc nhìn thành lưới 3x2
 def model3d(img, name, desc, faces=16000, seed=1, steps=30, tex=1024):
     g = shape(img, faces, seed, steps)
     G = grid(g, ["r", 0]); g["sg"] = n("SaveImage", images=G, filename_prefix="grid/" + name)
-    pr = (f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row front, side, back; bottom row other side, top, bottom. Image 2 is the concept art of the same object: {desc}. "
+    pr = (f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row front, side, back; bottom row other side, seen from above, seen from below (the last view is the plain closed underside, it has no opening, no face and no cockpit). Image 2 is the concept art of the same object: {desc}. "
           "Paint the clay model in all six views with the exact colors, materials and painted details of image 2. Keep every silhouette, pose, position, scale and the grid layout of image 1 pixel-identical. "
           "Colors must be consistent between views. Flat even studio lighting, no cast shadows, plain white background.")
     o = _qwen(g, pr, 1536, 1024, seed + 7, [G, ["i", 0]], res=1254); g["st"] = n("SaveImage", images=o, filename_prefix="grid/" + name + "_mau")

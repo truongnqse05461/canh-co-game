@@ -27,9 +27,9 @@ def server():
     cfg.write_text(f"duan:\n  base_path: {(ROOT / 'models').as_posix()}\n  checkpoints: checkpoints\n  diffusion_models: diffusion_models\n  text_encoders: text_encoders\n  vae: vae\n", encoding="utf8")
     t = str(ROOT / ".cache/tmp")
     env = {**os.environ, "HF_HOME": str(ROOT / ".cache/hf"), "TMP": t, "TEMP": t, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1"}
-    # --reserve-vram: chừa 1.5 GB cho màn hình và ứng dụng khác của chủ máy
+    # --reserve-vram: chừa 2 GB cho màn hình và ứng dụng khác của chủ máy
     subprocess.Popen([sys.executable, str(ROOT / ".tools/ComfyUI/main.py"), "--port", "8199", "--listen", "127.0.0.1", "--extra-model-paths-config", str(cfg),
-                      "--output-directory", str(OUT), "--input-directory", str(INP), "--temp-directory", t, "--reserve-vram", "1.5", "--disable-auto-launch"],
+                      "--output-directory", str(OUT), "--input-directory", str(INP), "--temp-directory", t, "--reserve-vram", "2.0", "--cache-ram", "6.0", "--disable-auto-launch", "--front-end-root", str(ROOT / "work/front")],
                      stdout=open(ROOT / "work/comfy.log", "a"), stderr=subprocess.STDOUT, env=env, creationflags=HIDE | getattr(subprocess, "BELOW_NORMAL_PRIORITY_CLASS", 0))
     for _ in range(120):
         time.sleep(1)
@@ -62,7 +62,7 @@ def run(graph, name, timeout=1500):
     m = Meter(); m.start(); t = time.time()
     pid = api("/prompt", {"prompt": graph, "client_id": uuid.uuid4().hex})["prompt_id"]
     while True:
-        time.sleep(0.4); h = api("/history/" + pid)
+        time.sleep(0.4); h = api("/api/history/" + pid)
         if pid in h: break
         if time.time() - t > timeout:
             api("/interrupt", {}); raise TimeoutError(name)

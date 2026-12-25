@@ -286,6 +286,7 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 
 ## Tài liệu liên quan
 
+- [Roadmap](roadmap.md)
 - [Số đo thời gian gen và mức dùng GPU](insight.md)
 - [Tính khả thi và giấy phép](kha-thi.md)
 - [Cấu hình để chơi](cau-hinh.md)

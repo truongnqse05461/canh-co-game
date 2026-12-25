@@ -113,6 +113,7 @@ node pipeline/do-game.mjs                                             # FPS, GPU
 ## Tài liệu
 
 - [Spec: từ sinh model đến gắn model và game engine](docs/spec.md)
+- [Roadmap: việc cần cải thiện và techstack](docs/roadmap.md)
 - [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)
 - [Cấu hình để chơi, theo từng hệ điều hành](docs/cau-hinh.md)
 - [Phân tích video](docs/phan-tich-video.md)

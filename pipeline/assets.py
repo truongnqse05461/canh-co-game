@@ -19,7 +19,7 @@ PILOTS = {
 PROPS = {
     "mushroom": ("a cluster of three red toadstool mushrooms with cream spots, one tall in the middle and two short, thick cream stems, tiny grass tuft at the base", 9000), "pot": ("a terracotta flower pot with a cream painted stripe and a lush green succulent plant growing out of the top", 7000),
     "can": ("a teal enamel garden watering can with a big round handle, long spout and a small white painted daisy", 9000), "snail": ("a friendly garden snail with a big golden brown spiral shell, olive body and two eye stalks", 9000),
-    "bush": ("one big dense round leafy garden bush made of soft puffy rounded green leaf clumps, wide dome shape, flat bottom", 7000), "gift": ("a cube shaped wooden toy gift crate, orange wood frame, cream panels each with one big orange question mark, small rope bow on top", 4000)}
+    "bush": ("rounded topiary garden bush made of five smooth fused puffy green lobes like a green cloud, bright fresh leaf green with lighter lime tops, soft matte clay surface, no individual leaves", 7000), "gift": ("a cube shaped wooden toy gift crate, orange wood frame, cream panels each with one big orange question mark, small rope bow on top", 4000)}
 RGBA = "This is an RGBA image with transparency. {} The image has alpha channel and the background is transparent."
 ICON = "A single glossy 3D cartoon game item icon: {}, thick dark brown outline, vivid colors, centered."
 IMAGES = {  # tên: (prompt, rộng, cao)

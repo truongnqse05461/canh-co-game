@@ -1,4 +1,6 @@
 """Node ComfyUI: kéo màu của vật ra ngoài viền để nền trắng không lem vào texture khi nướng."""
+import copy
+
 import numpy as np
 import torch
 from scipy import ndimage as ni
@@ -25,3 +27,21 @@ class LoangMau:
 
 
 NODE_CLASS_MAPPINGS = {"LoangMau": LoangMau}
+
+
+class XoayChuan:
+    """Hunyuan3D dựng máy bay từ ảnh chụp chéo: mũi quay về +Z hoặc về -X. Tìm trục đối xứng rồi xoay cho mũi luôn về +Z."""
+    @classmethod
+    def INPUT_TYPES(s): return {"required": {"mesh": ("MESH",)}}
+    RETURN_TYPES, FUNCTION, CATEGORY = ("MESH",), "chay", "game-studio"
+
+    def chay(self, mesh):
+        v = mesh.vertices[0].float().cpu().numpy(); c = (v.min(0) + v.max(0)) / 2; p = v - c; s = np.abs(p).max(); n = 48; g = np.rint((p / s + 1) / 2 * (n - 1)).astype(int)
+        o = np.zeros((n, n, n), bool); o[g[:, 0], g[:, 1], g[:, 2]] = True; o = ni.binary_dilation(o); lx, lz = (o ^ o[::-1]).mean(), (o ^ o[:, :, ::-1]).mean()
+        print(f"[XoayChuan] lệch đối xứng x={lx:.4f} z={lz:.4f} ->", "xoay 90" if lz < lx else "giữ nguyên", flush=True)
+        if lz < lx:
+            m = copy.copy(mesh); q = mesh.vertices.clone(); q[..., 0], q[..., 2] = mesh.vertices[..., 2], -mesh.vertices[..., 0]; m.vertices = q; mesh = m
+        return (mesh,)
+
+
+NODE_CLASS_MAPPINGS["XoayChuan"] = XoayChuan

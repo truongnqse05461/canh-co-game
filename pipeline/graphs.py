@@ -30,15 +30,16 @@ def image(prompt, name, w=1024, h=1024, seed=1, refs=()):
     return g
 
 
-def shape(img, faces=16000, seed=1, steps=30, octree=256):
+def shape(img, faces=16000, seed=1, steps=30, octree=256, xoay=False):
     g = {"i": n("LoadImage", image=img), "c": n("ImageOnlyCheckpointLoader", ckpt_name="hunyuan_3d_v2.1.safetensors"), "a": n("ModelSamplingAuraFlow", model=["c", 0], shift=1.0),
          "v": n("CLIPVisionEncode", clip_vision=["c", 1], image=["i", 0], crop="center"), "h": n("Hunyuan3Dv2Conditioning", clip_vision_output=["v", 0]),
          "l": n("EmptyLatentHunyuan3Dv2", resolution=4096, batch_size=1),
          "k": n("KSampler", model=["a", 0], positive=["h", 0], negative=["h", 1], latent_image=["l", 0], seed=seed, steps=steps, cfg=5.0, sampler_name="euler", scheduler="normal", denoise=1.0),
-         "d": n("VAEDecodeHunyuan3D", samples=["k", 0], vae=["c", 2], num_chunks=8000, octree_resolution=octree), "m": n("VoxelToMesh", voxel=["d", 0], algorithm="surface net", threshold=0.6)}
+         "d": n("VAEDecodeHunyuan3D", samples=["k", 0], vae=["c", 2], num_chunks=40000, octree_resolution=octree), "m": n("VoxelToMesh", voxel=["d", 0], algorithm="surface net", threshold=0.6)}
     # dựng lại thành một khối kín: lưới gốc hay có vỏ kép, làm UV vỡ thành hàng chục nghìn mảnh
     g["rm"] = n("RemeshMesh", mesh=["m", 0], resolution=octree, sign_mode="solid", **{"sign_mode.fill": 20.0, "sign_mode.qef": False}, band=1.0, project_back=0.0, fix_poles=False, smooth_iters=2, drop_small_components=0.01, precluster_max_verts=20000000)
-    g["dec"] = n("DecimateMesh", mesh=["rm", 0], target_face_count=faces, placement_mode="midpoint")
+    if xoay: g["xc"] = n("XoayChuan", mesh=["rm", 0])
+    g["dec"] = n("DecimateMesh", mesh=["xc" if xoay else "rm", 0], target_face_count=faces, placement_mode="midpoint")
     g["uv"] = n("UnwrapMesh", mesh=["dec", 0], segmenter="pec", resolution=1024, padding=2, weld_distance=0.0)
     g["uw"] = g["uv"]; g["uv"] = n("MeshSmoothNormals", mesh=["uw", 0], crease_angle=50.0)
     g["cam"] = n("CreateCameraOrbit", camera_info=["uv", 0], count=4, yaw=360.0, pitch=0.0, poles="top", start_yaw=0.0, start_pitch=12.0)
@@ -57,13 +58,14 @@ def grid(g, src, p="g"):  # 6 góc nhìn thành lưới 3x2 (góc dưới chỉ 
     return [p + "G", 0]
 
 
-def model3d(img, name, desc, faces=16000, seed=1, steps=30, tex=1024):
-    g = shape(img, faces, seed, steps)
+def model3d(img, name, desc, faces=16000, seed=1, steps=30, tex=1024, son=0):  # son: hạt giống riêng cho bước tô màu
+    g = shape(img, faces, seed, steps, xoay=name.startswith("plane_"))
+    mat = {"plane": "nose", "pilot": "face"}.get(name.split("_")[0]); huong = f" with the {mat} pointing to the bottom edge of the picture" if mat else ""
     G = grid(g, ["r", 0]); g["sg"] = n("SaveImage", images=G, filename_prefix="grid/" + name)
-    pr = (f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row front, side, back; bottom row other side, seen from above, seen from below. Image 2 is the concept art of the same object: {desc}. "
+    pr = (f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row straight front, left side, straight back; bottom row right side, seen from above{huong}, seen from below{huong}. Image 2 is the concept art of the same object: {desc}. "
           "Paint the clay model in all six views with the exact colors, materials and painted details of image 2. Keep every silhouette, pose, position, scale and the grid layout of image 1 pixel-identical. "
-          "Colors must be consistent between views. Flat even studio lighting, no cast shadows, plain white background.")
-    o = _qwen(g, pr, 1536, 1024, seed + 7, [G, ["i", 0]], res=1254); g["st"] = n("SaveImage", images=o, filename_prefix="grid/" + name + "_mau")
+          "All six views must be fully colored, no grey clay may remain anywhere. Colors must be consistent between views. Flat even studio lighting, no cast shadows, plain white background.")
+    o = _qwen(g, pr, 1536, 1024, seed + 7 + son, [G, ["i", 0]], res=1254); g["st"] = n("SaveImage", images=o, filename_prefix="grid/" + name + "_mau")
     g["up"] = n("ImageScale", image=o, upscale_method="lanczos", width=2304, height=1536, crop="disabled")
     for i in range(5): g[f"p{i}"] = n("ImageCrop", image=["up", 0], width=768, height=768, x=768 * (i % 3), y=768 * (i // 3))
     prev = ["p0", 0]

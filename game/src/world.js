@@ -155,7 +155,7 @@ export class World {
     uTime.value += dt; this.skyMesh.position.copy(cam.position); this.moteU.ct.value.copy(cam.position); this.clouds.rotation.y += dt * 0.0008;
     const f = V(0, 0, 0); cam.getWorldDirection(f); f.y = 0; f.normalize(); this.grassSets.forEach((g, i) => { g.c.value.copy(cam.position).addScaledVector(f, i ? 95 : 30); if (focus) g.pl.value.copy(focus); });
     const c = cam.position.clone().addScaledVector(f, 45), tx = 150 / 2048; c.x = Math.round(c.x / tx) * tx; c.z = Math.round(c.z / tx) * tx; c.y = 0; this.sun.target.position.copy(c); this.sun.position.copy(c).addScaledVector(this.sunDir, 160);
-    const t = uTime.value; if (sim) { sim.boxes.forEach((b, i) => { const o = this.boxM[i]; o.visible = b.t <= 0; o.position.set(b.x, b.y + Math.sin(t * 2 + i) * 0.3, b.z); o.rotation.y = t * 1.1 + i; }); sim.stars.forEach((b, i) => { const o = this.starM[i]; o.visible = b.t <= 0; o.position.set(b.x, b.y, b.z); o.rotation.y = t * 2.4 + i * 0.4; }); }
+    const t = uTime.value; if (sim && !this.hideItems) { sim.boxes.forEach((b, i) => { const o = this.boxM[i]; o.visible = b.t <= 0; o.position.set(b.x, b.y + Math.sin(t * 2 + i) * 0.3, b.z); o.rotation.y = t * 1.1 + i; }); sim.stars.forEach((b, i) => { const o = this.starM[i]; o.visible = b.t <= 0; o.position.set(b.x, b.y, b.z); o.rotation.y = t * 2.4 + i * 0.4; }); }
     this.ringM.forEach((g, i) => { g.rotation.z = t * 0.8 * (i % 2 ? 1 : -1); });
   }
   dispose() { this.root.traverse(o => { if (o.isInstancedMesh) o.dispose(); }); this.scene.remove(this.root); }

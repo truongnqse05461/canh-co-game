@@ -11,7 +11,22 @@ ob = bpy.context.view_layer.objects.active; ob.parent = None
 for o in list(bpy.data.objects):
     if o != ob: bpy.data.objects.remove(o)
 bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(ob.data); bm.free()  # hàn đỉnh bị tách theo UV
+bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); 
+zs = [v.co.z for v in bm.verts]; z0, H = min(zs), max(zs) - min(zs); cx = sum(v.co.x for v in bm.verts) / len(bm.verts); r = lambda v: abs(v.co.x - cx) / H
+if max(r(v) for v in bm.verts if v.co.z < z0 + 0.15 * H) > 0.42:  # Hunyuan3D đôi khi thêm một tấm nền dưới chân: cắt bỏ rồi giữ khối lớn nhất
+    up = [v for v in bm.verts if z0 + 0.3 * H < v.co.z < z0 + 0.45 * H]; cy = sum(v.co.y for v in up) / len(up)
+    bad = [v for v in bm.verts if v.co.z < z0 + 0.3 * H and max(r(v), abs(v.co.y - cy) / H) > 0.21]; zc = sorted(v.co.z for v in bad if max(r(v), abs(v.co.y - cy) / H) < 0.27); zc = zc[int(len(zc) * 0.85)] + 0.018 * H
+    bmesh.ops.delete(bm, geom=list({*bad, *(v for v in bm.verts if v.co.z < zc)}), context="VERTS"); left, best = set(bm.verts), []
+    while left:
+        st = [left.pop()]; c = []
+        while st:
+            v = st.pop(); c.append(v)
+            for e in v.link_edges:
+                w = e.other_vert(v)
+                if w in left: left.remove(w); st.append(w)
+        best = max(best, c, key=len)
+    keep = set(best); bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in keep], context="VERTS"); print("CAT NEN", len(bad), "đỉnh, mức", round((zc - z0) / H, 3))
+bm.to_mesh(ob.data); bm.free()  # hàn đỉnh bị tách theo UV
 co = [v.co.copy() for v in ob.data.vertices]; lo = Vector([min(c[i] for c in co) for i in range(3)]); hi = Vector([max(c[i] for c in co) for i in range(3)])
 k = 1 / (hi.z - lo.z); ob.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))); co = [v.co.copy() for v in ob.data.vertices]
 W = max(abs(c.x) for c in co); tip = [c for c in co if abs(c.x) > W * 0.88]; az = sum(c.z for c in tip) / len(tip); ay = sum(c.y for c in tip) / len(tip)

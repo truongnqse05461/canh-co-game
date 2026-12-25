@@ -41,13 +41,13 @@ Tôi chọn ACE-Step thay cho YuE 2 vì game chỉ cần nhạc không lời, m�
 | Việc | Thời gian | VRAM cao nhất (cả máy) | RAM cao nhất (cả máy) |
 |---|---|---|---|
 | Ảnh 1024×1024, 8 bước, lần đầu | 16,2 giây | 11,4 GB | 23 GB |
-| Ảnh 1024×1024, các lần sau | 12–13 giây | 11,5 GB | 23 GB |
-| Icon nhỏ nền trong suốt | 4,6 giây | 11,1 GB | @@ |
-| Ảnh → model 3D có màu, trọn chuỗi | @@MODEL@@ | @@ | @@ |
-| Nhạc @@ | @@MUSIC@@ | @@ | @@ |
-| Tiếng động | @@SFX@@ | @@ | @@ |
+| Ảnh 1024×1024, các lần sau | 12–13 giây; 9,6 giây nếu giữ nguyên lời nhắc | 11,7 GB | 24 GB |
+| Icon nhỏ nền trong suốt | 4,6 giây | 11,1 GB | 23 GB |
+| Ảnh → model 3D có màu, trọn chuỗi | Khoảng 3 phút 10 giây | 11,8 GB | 29,7 GB |
+| Nhạc 60 giây | 9 giây, lần đầu 15–16 giây | 11,0 GB | 25 GB |
+| Tiếng động | 3–6 giây, lần đầu 9–10 giây | 4,0 GB | 25 GB |
 
-Trong một model 3D: dựng hình 54 giây, xuất lưới 37 giây, Qwen tô 6 góc khoảng 47 giây, phần còn lại là nạp model và dán texture.
+Trong một model 3D: dựng hình 51 giây, xuất lưới 42 giây, Qwen đọc ảnh mẫu 33 giây rồi tô 6 góc 51 giây, còn lại là nạp model và dán màu. Số đo chi tiết nằm ở [insight.md](insight.md).
 
 **Bản PyTorch ảnh hưởng rất lớn.** Với bản cu128, ComfyUI tắt phần tăng tốc và mỗi ảnh mất khoảng 48 giây. Đổi sang bản cu130 còn 12–13 giây, nhanh gần 4 lần trên cùng máy.
 
@@ -59,9 +59,9 @@ Trong một model 3D: dựng hình 54 giây, xuất lưới 37 giây, Qwen tô 6
 | Khuyến nghị | NVIDIA 24 GB (RTX 3090, 4090) | 64 GB | 150 GB | Thêm bộ tô màu gốc của Hunyuan3D, YuE 2, giữ nhiều model cùng lúc | Ước tính theo yêu cầu chính thức |
 | Máy tác giả | Mac M1 Max, bộ nhớ chung | 64 GB | Không rõ | Video trong bài post | Bài post |
 
-Để **chơi** game thì nhẹ hơn nhiều, không cần các model trên. @@FPS@@
+Để **chơi** game thì nhẹ hơn nhiều, không cần các model trên. Trên máy này game đạt 60 FPS ở 1920×1080, dùng 25% GPU và khoảng 0,7 GB VRAM. Tôi chưa thử trên máy yếu hơn.
 
-Nếu nâng cấp máy này, nên ưu tiên RAM lên 64 GB trước: lúc dựng 3D, RAM trống có lần chỉ còn 2,8 GB. Card 24 GB chỉ cần khi muốn dùng bộ tô màu gốc.
+Nếu nâng cấp máy này, nên ưu tiên RAM lên 64 GB trước: lúc dựng 3D, RAM trống có lần chỉ còn 2,1 GB. Card 24 GB chỉ cần khi muốn dùng bộ tô màu gốc.
 
 ## Phương án khác
 

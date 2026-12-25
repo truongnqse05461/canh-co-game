@@ -4,7 +4,11 @@ Game đua máy bay arcade chạy trên trình duyệt. Bạn nhỏ bằng ngọn
 
 Đây là bản thử làm lại kiểu game trong một video, với hình ảnh, model 3D, nhạc và tiếng động sinh bằng AI chạy ngay trên máy. Tên, nhân vật, logo và tài nguyên đều làm mới, không lấy của tác giả gốc.
 
-@@ANH@@
+| | |
+|---|---|
+| ![Menu](docs/anh/menu.jpg) | ![Chọn máy bay](docs/anh/chon-may-bay.jpg) |
+| ![Đua ban ngày](docs/anh/dua-ngay.jpg) | ![Đua ban đêm](docs/anh/dua-dem.jpg) |
+| ![Hầm gỗ](docs/anh/ham-go.jpg) | ![Kết quả](docs/anh/ket-qua.jpg) |
 
 ## Chơi
 
@@ -35,6 +39,16 @@ Mở http://127.0.0.1:5199.
 - 8 máy bay, mỗi chiếc có chỉ số và tuyệt chiêu riêng
 - 5 bảo bối, hộp quà, sao, vòng gió tăng tốc, hầm gỗ, ao sen
 - 3 chế độ: đua một chặng, tính giờ, giải hai chặng cộng điểm
+
+## Giống video đến đâu
+
+| | So với video |
+|---|---|
+| Giống | Góc nhìn sau đuôi máy bay, cỏ cao rậm, bố cục menu, màn chọn máy bay, thông tin khi đua, bảo bối, hầm gỗ, ao sen, bảng kết quả |
+| Gần giống | Ánh sáng và màu: bản này tươi và phẳng hơn, video có sương và chiều sâu hơn. Đường đua của bản này thưa vật thể hơn |
+| Chưa có | 2 trong 4 đường đua, 5 trong 8 chế độ, chế độ hành trình có trùm, bối cảnh phòng của bé, lời thoại nhân vật khi đua |
+
+Không còn khối tạm nào trong game. Nhạc và tiếng động mới được kiểm tra bằng máy, chưa có người nghe duyệt.
 
 ## Vì sao làm game web
 
@@ -75,6 +89,7 @@ Muốn làm lại một món, thêm tên và `--lai`, ví dụ `gen.py model pla
 cd game && npm test && npm run build
 node pipeline/choi-thu.mjs http://127.0.0.1:5199/ work/play race 3    # tự lái bằng phím thật, chụp ảnh
 node pipeline/thu-giao-dien.mjs                                       # cài đặt, tạm dừng, màn nhỏ
+node pipeline/do-game.mjs                                             # FPS, GPU, VRAM
 ```
 
 ## Giấy phép cần nhớ
@@ -83,5 +98,6 @@ node pipeline/thu-giao-dien.mjs                                       # cài đ�
 
 ## Tài liệu
 
+- [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)
 - [Phân tích video](docs/phan-tich-video.md)
 - [Tính khả thi và số đo trên máy này](docs/kha-thi.md)

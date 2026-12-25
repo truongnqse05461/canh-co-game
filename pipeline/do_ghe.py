@@ -26,7 +26,7 @@ def measure(f):
     while H[c, r + 1] < lv and r < N - 2: r += 1
     w, ln = (r - l) / (N - 1), (b - a) / (N - 1); mx = v[:, 2].max(); nz = v[(np.abs(v[:, 0]) < 0.06)]; tip = nz[nz[:, 2] > nz[:, 2].max() - 0.02]
     k = float(np.clip(min(w, ln) / 0.29, 0.30, 0.44))
-    return dict(nose=[0, round(float(tip[:, 1].mean()), 3), round(float(nz[:, 2].max()), 3)], seat=[0, round(float(rim - 0.33 * k), 3), round(float(ax[c] - 0.02), 3)], pilotScale=round(k, 3), prop=0.17), dict(sau=round(d, 3), rong=round(w, 3), dai=round(ln, 3), mep=round(rim, 3))
+    return dict(nose=[0, round(float(tip[:, 1].mean()), 3), round(float(nz[:, 2].max()), 3)], seat=[0, round(float(rim - 0.38 * k), 3), round(float(ax[c] - 0.02), 3)], pilotScale=round(k, 3), prop=0.17), dict(sau=round(d, 3), rong=round(w, 3), dai=round(ln, 3), mep=round(rim, 3))
 P = R / "pipeline/meta.json"; M = json.loads(P.read_text(encoding="utf8")) if P.exists() else {}
 for f in sorted((R / "work/glb").glob("plane_*.glb")): m, info = measure(f); M[f.stem] = {**M.get(f.stem, {}), **m, **M.get(f.stem, {}).get("sua", {})}; print(f.stem, m, info)
 P.write_text(json.dumps(M, indent=1), encoding="utf8")

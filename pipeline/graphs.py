@@ -36,7 +36,9 @@ def shape(img, faces=16000, seed=1, steps=30, octree=256):
          "l": n("EmptyLatentHunyuan3Dv2", resolution=4096, batch_size=1),
          "k": n("KSampler", model=["a", 0], positive=["h", 0], negative=["h", 1], latent_image=["l", 0], seed=seed, steps=steps, cfg=5.0, sampler_name="euler", scheduler="normal", denoise=1.0),
          "d": n("VAEDecodeHunyuan3D", samples=["k", 0], vae=["c", 2], num_chunks=8000, octree_resolution=octree), "m": n("VoxelToMesh", voxel=["d", 0], algorithm="surface net", threshold=0.6)}
-    g["dec"] = n("DecimateMesh", mesh=["m", 0], target_face_count=faces, placement_mode="midpoint")
+    # dựng lại thành một khối kín: lưới gốc hay có vỏ kép, làm UV vỡ thành hàng chục nghìn mảnh
+    g["rm"] = n("RemeshMesh", mesh=["m", 0], resolution=octree, sign_mode="solid", **{"sign_mode.fill": 20.0, "sign_mode.qef": False}, band=1.0, project_back=0.0, fix_poles=False, smooth_iters=2, drop_small_components=0.01, precluster_max_verts=20000000)
+    g["dec"] = n("DecimateMesh", mesh=["rm", 0], target_face_count=faces, placement_mode="midpoint")
     g["uv"] = n("UnwrapMesh", mesh=["dec", 0], segmenter="pec", resolution=1024, padding=2, weld_distance=0.0)
     g["uw"] = g["uv"]; g["uv"] = n("MeshSmoothNormals", mesh=["uw", 0], crease_angle=50.0)
     g["cam"] = n("CreateCameraOrbit", camera_info=["uv", 0], count=4, yaw=360.0, pitch=0.0, poles="top", start_yaw=0.0, start_pitch=12.0)

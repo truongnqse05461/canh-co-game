@@ -1,0 +1,13 @@
+# Tài liệu gốc của bài post (video, khung hình, bình luận): không commit
+private/
+# Môi trường, model, cache, công cụ tải về
+.venv*/
+.cache/
+.tools/
+models/
+work/
+node_modules/
+dist/
+__pycache__/
+*.log
+.gstack/

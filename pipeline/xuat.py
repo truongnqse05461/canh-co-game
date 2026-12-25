@@ -25,7 +25,7 @@ def image(f):
 def face(f):  # chân dung: cắt phần đầu từ ảnh concept T-pose
     dst = OUT / "img" / ("face_" + f.stem[6:] + ".webp")
     if not new(f, dst): return
-    im = Image.open(f).convert("RGB"); a = np.asarray(im).astype(int); m = (a.min(2) < 236); ys = np.where(m.sum(1) > 4)[0]; y0, y1 = ys[0], ys[-1]; s = int((y1 - y0) * 0.54); top = m[y0:y0 + s]; xs = np.where(top[: int(s * 0.6)].sum(0) > 2)[0]; cx = (xs[0] + xs[-1]) // 2
+    im = Image.open(f).convert("RGB"); a = np.asarray(im).astype(int); m = (a.min(2) < 236); ys = np.where(m.sum(1) > 4)[0]; y0, y1 = ys[0], ys[-1]; s = int((y1 - y0) * (0.68 if 'rabbit' in f.stem else 0.54)); top = m[y0:y0 + s]; xs = np.where(top[: int(s * 0.6)].sum(0) > 2)[0]; cx = (xs[0] + xs[-1]) // 2
     im.crop((cx - s // 2, y0 - s // 20, cx + s - s // 2, y0 - s // 20 + s)).resize((192, 192), Image.LANCZOS).save(dst, quality=88)
 def ff(*a, inp=None): return subprocess.run(["ffmpeg", "-v", "error", "-y", *a], input=inp, capture_output=True, check=True).stdout
 def audio(f):

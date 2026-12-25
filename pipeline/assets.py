@@ -15,7 +15,7 @@ PILOTS = {
     "frog": ("green frog", "wearing a yellow raincoat vest and brown aviator goggles on the forehead"), "fox": ("orange fox", "wearing a dark green scarf and brown leather flight jacket, goggles on the forehead"),
     "cat": ("grey tabby cat", "wearing a red flight suit and white scarf, round goggles on the forehead"), "rabbit": ("white rabbit with long upright ears", "wearing an orange overall and green scarf"),
     "owl": ("purple owl with big yellow eyes", "wings as arms, wearing a dark blue captain coat with gold buttons"), "hedgehog": ("brown hedgehog", "wearing a tan explorer vest and brass goggles on the forehead"),
-    "duck": ("yellow duckling", "wings as arms, wearing a blue sailor shirt and small white sailor hat"), "panda": ("black and white panda", "wearing a teal kung fu style jacket and red scarf")}
+    "duck": ("yellow duckling", "wings as arms, wearing a puffy mint green life vest over a bare fluffy belly, and a round red knitted beanie with swimming goggles on the forehead"), "panda": ("black and white panda", "wearing a teal kung fu style jacket and red scarf")}
 PROPS = {
     "mushroom": ("a cluster of three red toadstool mushrooms with cream spots, one tall in the middle and two short, thick cream stems, tiny grass tuft at the base", 9000), "pot": ("a terracotta flower pot with a cream painted stripe and a lush green succulent plant growing out of the top", 7000),
     "can": ("a teal enamel garden watering can with a big round handle, long spout and a small white painted daisy", 9000), "snail": ("a friendly garden snail with a big golden brown spiral shell, olive body and two eye stalks", 9000),

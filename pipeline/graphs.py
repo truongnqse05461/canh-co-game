@@ -39,13 +39,13 @@ def shape(img, faces=16000, seed=1, steps=30, octree=256):
     g["dec"] = n("DecimateMesh", mesh=["m", 0], target_face_count=faces, placement_mode="midpoint")
     g["uv"] = n("UnwrapMesh", mesh=["dec", 0], segmenter="pec", resolution=1024, padding=2, weld_distance=0.0)
     g["uw"] = g["uv"]; g["uv"] = n("MeshSmoothNormals", mesh=["uw", 0], crease_angle=50.0)
-    g["cam"] = n("CreateCameraOrbit", camera_info=["uv", 0], count=4, yaw=360.0, pitch=0.0, poles="top and bottom", start_yaw=0.0, start_pitch=12.0)
+    g["cam"] = n("CreateCameraOrbit", camera_info=["uv", 0], count=4, yaw=360.0, pitch=0.0, poles="top", start_yaw=0.0, start_pitch=12.0)
     g["r"] = n("RenderMesh", mesh=["uv", 0], mode="solid", width=768, height=768, background="#ffffff", camera_info=["cam", 0])
     return g
 
 
-def grid(g, src, p="g"):  # 6 góc nhìn thành lưới 3x2
-    for i in range(6): g[f"{p}{i}"] = n("ImageFromBatch", image=src, batch_index=i, length=1)
+def grid(g, src, p="g"):  # 5 góc nhìn thành lưới 3x2; ô thứ 6 lặp lại mặt trước (Qwen hay vẽ sai góc nhìn từ dưới lên nên bỏ góc đó)
+    for i in range(6): g[f"{p}{i}"] = n("ImageFromBatch", image=src, batch_index=i % 5, length=1)
     st = lambda a, b, d: n("ImageStitch", image1=a, image2=b, direction=d, match_image_size=True, spacing_width=0, spacing_color="white")
     for r in (0, 3):
         g[f"{p}h{r}"] = st([f"{p}{r}", 0], [f"{p}{r + 1}", 0], "right")
@@ -57,15 +57,16 @@ def grid(g, src, p="g"):  # 6 góc nhìn thành lưới 3x2
 def model3d(img, name, desc, faces=16000, seed=1, steps=30, tex=1024):
     g = shape(img, faces, seed, steps)
     G = grid(g, ["r", 0]); g["sg"] = n("SaveImage", images=G, filename_prefix="grid/" + name)
-    pr = (f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row front, side, back; bottom row other side, seen from above, seen from below (the last view is the plain closed underside, it has no opening, no face and no cockpit). Image 2 is the concept art of the same object: {desc}. "
+    pr = (f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row front, side, back; bottom row other side, seen from above, the same front view again. Image 2 is the concept art of the same object: {desc}. "
           "Paint the clay model in all six views with the exact colors, materials and painted details of image 2. Keep every silhouette, pose, position, scale and the grid layout of image 1 pixel-identical. "
           "Colors must be consistent between views. Flat even studio lighting, no cast shadows, plain white background.")
     o = _qwen(g, pr, 1536, 1024, seed + 7, [G, ["i", 0]], res=1254); g["st"] = n("SaveImage", images=o, filename_prefix="grid/" + name + "_mau")
     g["up"] = n("ImageScale", image=o, upscale_method="lanczos", width=2304, height=1536, crop="disabled")
-    for i in range(6): g[f"p{i}"] = n("ImageCrop", image=["up", 0], width=768, height=768, x=768 * (i % 3), y=768 * (i // 3))
+    for i in range(5): g[f"p{i}"] = n("ImageCrop", image=["up", 0], width=768, height=768, x=768 * (i % 3), y=768 * (i // 3))
     prev = ["p0", 0]
-    for i in range(1, 6): g[f"b{i}"] = n("ImageBatch", image1=prev, image2=[f"p{i}", 0]); prev = [f"b{i}", 0]
-    g["bake"] = n("BakeTextureFromViews", mesh=["uv", 0], images=prev, camera_info=["cam", 0], resolution=tex, blend_exponent=5.0, fill_unseen=True)
+    for i in range(1, 5): g[f"b{i}"] = n("ImageBatch", image1=prev, image2=[f"p{i}", 0]); prev = [f"b{i}", 0]
+    g["lm"] = n("LoangMau", anh=prev, dat_set=["r", 0], co_vien=4)
+    g["bake"] = n("BakeTextureFromViews", mesh=["uv", 0], images=["lm", 0], camera_info=["cam", 0], resolution=tex, blend_exponent=5.0, fill_unseen=True)
     g["app"] = n("ApplyTextureToMesh", mesh=["uv", 0], base_color=["bake", 0]); g["save"] = n("SaveGLB", mesh=["app", 0], filename_prefix="glb/" + name)
     return g
 

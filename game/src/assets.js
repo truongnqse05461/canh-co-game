@@ -10,7 +10,7 @@ export const hasImg = n => manifest.img.includes(n);
 export async function loadAll(onProgress) {
   try { manifest = await (await fetch('assets/manifest.json')).json(); } catch { /* chưa có tài nguyên AI */ }
   const jobs = [], M = Object.entries(manifest.models); let done = 0; const total = M.length + 1 || 1;
-  for (const [n, meta] of M) jobs.push(loader.loadAsync(`assets/models/${n}.glb`).then(g => { models[n] = { scene: g.scene, clips: g.animations, meta }; ASSET_REPORT.ai.push(n); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = !o.isSkinnedMesh; const m = o.material; m.metalness = 0; m.roughness = Math.max(0.55, m.roughness ?? 0.7); if (m.map) m.map.anisotropy = 4; } }); }).catch(e => console.warn('thiếu model', n, e.message)).finally(() => onProgress?.(++done / total)));
+  for (const [n, meta] of M) jobs.push(loader.loadAsync(`assets/models/${n}.glb`).then(g => { models[n] = { scene: g.scene, clips: g.animations, meta }; ASSET_REPORT.ai.push(n); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = !o.isSkinnedMesh; const m = o.material; m.metalness = 0; m.roughness = Math.max(0.55, m.roughness ?? 0.7); if (m.map) { m.map.anisotropy = 4; m.emissiveMap = m.map; m.emissive.set('#fff'); m.emissiveIntensity = 0.22; } } }); }).catch(e => console.warn('thiếu model', n, e.message)).finally(() => onProgress?.(++done / total)));
   for (const n of ['cloud1', 'cloud2', 'cloud3', 'bark', 'petal']) if (hasImg(n)) jobs.push(tl.loadAsync(img(n)).then(t => { t.colorSpace = THREE.SRGBColorSpace; tex[n] = t; }));
   await Promise.all(jobs); onProgress?.(1);
 }

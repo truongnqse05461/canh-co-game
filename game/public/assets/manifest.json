@@ -1,0 +1,43 @@
+{
+ "models": {
+  "pilot_frog": {},
+  "plane_frog": {
+   "nose": [
+    0,
+    -0.012,
+    0.375
+   ],
+   "seat": [
+    0,
+    -0.017,
+    0.022
+   ],
+   "pilotScale": 0.44,
+   "prop": 0.17
+  }
+ },
+ "img": [
+  "bark",
+  "cloud1",
+  "cloud2",
+  "cloud3",
+  "face_cat",
+  "face_duck",
+  "face_fox",
+  "face_frog",
+  "face_hedgehog",
+  "face_owl",
+  "face_panda",
+  "face_rabbit",
+  "item_bubble",
+  "item_chestnut",
+  "item_honey",
+  "item_pollen",
+  "item_star",
+  "item_wind",
+  "title",
+  "track_garden",
+  "track_night"
+ ],
+ "audio": []
+}

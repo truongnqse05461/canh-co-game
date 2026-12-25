@@ -24,7 +24,7 @@ def server():
         pass
     for d in (OUT, INP): d.mkdir(parents=True, exist_ok=True)
     cfg = ROOT / "work/paths.yaml"
-    cfg.write_text(f"duan:\n  base_path: {(ROOT / 'models').as_posix()}\n  checkpoints: checkpoints\n  diffusion_models: diffusion_models\n  text_encoders: text_encoders\n  vae: vae\n", encoding="utf8")
+    cfg.write_text(f"duan:\n  base_path: {(ROOT / 'models').as_posix()}\n  checkpoints: checkpoints\n  diffusion_models: diffusion_models\n  text_encoders: text_encoders\n  vae: vae\nnode:\n  custom_nodes: {(ROOT / 'pipeline/nodes').as_posix()}\n", encoding="utf8")
     t = str(ROOT / ".cache/tmp")
     env = {**os.environ, "HF_HOME": str(ROOT / ".cache/hf"), "TMP": t, "TEMP": t, "PYTHONUTF8": "1", "HF_HUB_OFFLINE": "1"}
     # --reserve-vram: chừa 2 GB cho màn hình và ứng dụng khác của chủ máy

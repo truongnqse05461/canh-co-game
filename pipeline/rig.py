@@ -1,6 +1,6 @@
 """Blender: gắn khung xương 12 khớp cho nhân vật T-pose và tạo 3 animation (Idle, Wave, Fly).
 Chạy: blender -b --factory-startup -P pipeline/rig.py -- vào.glb ra.glb"""
-import bpy, sys, math
+import bmesh, bpy, sys, math
 from mathutils import Matrix, Quaternion, Vector
 src, dst = sys.argv[sys.argv.index("--") + 1:][:2]
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src)
@@ -11,6 +11,7 @@ ob = bpy.context.view_layer.objects.active; ob.parent = None
 for o in list(bpy.data.objects):
     if o != ob: bpy.data.objects.remove(o)
 bpy.ops.object.select_all(action="DESELECT"); ob.select_set(True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+bm = bmesh.new(); bm.from_mesh(ob.data); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bm.to_mesh(ob.data); bm.free()  # hàn đỉnh bị tách theo UV
 co = [v.co.copy() for v in ob.data.vertices]; lo = Vector([min(c[i] for c in co) for i in range(3)]); hi = Vector([max(c[i] for c in co) for i in range(3)])
 k = 1 / (hi.z - lo.z); ob.data.transform(Matrix.Scale(k, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))); co = [v.co.copy() for v in ob.data.vertices]
 W = max(abs(c.x) for c in co); tip = [c for c in co if abs(c.x) > W * 0.88]; az = sum(c.z for c in tip) / len(tip); ay = sum(c.y for c in tip) / len(tip)

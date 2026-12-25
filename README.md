@@ -12,7 +12,7 @@ Game đua máy bay arcade chạy trên trình duyệt. Bạn nhỏ bằng ngọn
 
 ## Chơi
 
-Cần [Node.js](https://nodejs.org) 22 và trình duyệt Chrome hoặc Edge.
+Cần [Node.js](https://nodejs.org) từ 22.12 (hoặc 20.19) và trình duyệt Chrome hoặc Edge.
 
 ```
 cd game
@@ -32,6 +32,20 @@ Mở http://127.0.0.1:5199.
 | Q | Tuyệt chiêu khi vòng tím đầy |
 | Shift | Lộn vòng né đòn |
 | Esc | Tạm dừng |
+
+## Cấu hình máy để chơi
+
+| | Tối thiểu | Đề xuất |
+|---|---|---|
+| Mục tiêu | 720p, chất lượng thấp | 1080p, chất lượng cao, 60 FPS |
+| Card đồ họa | Tích hợp đời mới: Intel Iris Xe, AMD Radeon tích hợp, Apple M1 | Card rời từ GTX 1650, 2 GB VRAM |
+| CPU | 4 nhân | 6 nhân |
+| RAM | 8 GB | 16 GB |
+| Trình duyệt | Hỗ trợ WebGL 2 | Chrome hoặc Edge bản mới |
+
+Hai cột trên là **ước tính**. Máy đã đo thật là RTX 3060: 60 FPS ở 1080p, dùng khoảng 25% GPU.
+
+Game chạy trong trình duyệt nên dùng được trên Windows, macOS và Linux, nhưng mới thử thật trên Windows. Cần bàn phím; điện thoại chưa chơi được. Số đo và lưu ý từng hệ điều hành: [docs/cau-hinh.md](docs/cau-hinh.md).
 
 ## Có gì trong game
 
@@ -99,5 +113,6 @@ node pipeline/do-game.mjs                                             # FPS, GPU
 ## Tài liệu
 
 - [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)
+- [Cấu hình để chơi, theo từng hệ điều hành](docs/cau-hinh.md)
 - [Phân tích video](docs/phan-tich-video.md)
 - [Tính khả thi và số đo trên máy này](docs/kha-thi.md)

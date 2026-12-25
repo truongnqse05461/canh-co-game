@@ -4,7 +4,7 @@ private/
 .venv*/
 .cache/
 .tools/
-models/
+/models/
 work/
 node_modules/
 dist/

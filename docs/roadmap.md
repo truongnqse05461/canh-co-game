@@ -1,6 +1,6 @@
 # Roadmap: game Cánh Cỏ
 
-Ngày 25/12/2026. Đây là **đề xuất**, chưa việc nào dưới đây được làm. Hiện trạng nằm ở [spec.md](spec.md).
+Ngày 25/12/2026. Đây là **đề xuất**. Việc đã làm có ghi "Đã xong". Hiện trạng nằm ở [spec.md](spec.md).
 
 ## Tóm tắt
 
@@ -27,7 +27,7 @@ Giai đoạn 1 và 2 nên làm trước. Giai đoạn 4 và 5 độc lập với
 
 | Việc | Hiện trạng | Xong khi |
 |---|---|---|
-| Làm 8 tuyệt chiêu khác nhau | Cả 8 chỉ tăng tốc và miễn đòn 2,6 giây, khác với mô tả | Mỗi chiêu làm đúng mô tả, có test riêng, không chiêu nào thắng áp đảo khi 8 máy tự đua |
+| Làm 8 tuyệt chiêu khác nhau | **Đã xong 26/12/2026**, xem [spec](superpowers/specs/2026-12-26-tam-tuyet-chieu-design.md) | Mỗi chiêu làm đúng mô tả, có test riêng, không chiêu nào thắng áp đảo khi 8 máy tự đua |
 | Nghe duyệt âm thanh | Mới kiểm tra bằng máy | Có người nghe 2 bản nhạc, 12 tiếng động và chốt cái nào cần sinh lại |
 | Thử tay cầm | Có code, chưa thử; chưa có nút phanh và tạm dừng | Chơi trọn một chặng bằng tay cầm |
 | Thử trên macOS và Linux | Mới chạy trên Windows | Có số FPS thật, cập nhật [cau-hinh.md](cau-hinh.md) |

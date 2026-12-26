@@ -1,6 +1,6 @@
 # Spec: 8 tuyệt chiêu khác nhau
 
-Ngày 26/12/2026. **Trạng thái: chờ duyệt, chưa code.** Thuộc giai đoạn 1 của [roadmap](../../roadmap.md).
+Ngày 26/12/2026. **Trạng thái: đã duyệt và đã làm xong.** Thuộc giai đoạn 1 của [roadmap](../../roadmap.md).
 
 ## Vì sao làm
 
@@ -10,16 +10,16 @@ Màn chọn máy bay hứa mỗi chiếc một chiêu riêng, nhưng cả 8 đan
 
 | Máy bay | Chiêu | Làm gì | Điểm yếu | Thời gian | Tăng tốc |
 |---|---|---|---|---|---|
-| Lá Sen (Ộp) | Nhảy Cóc | Bật lên cao, lướt qua đầu máy bay khác. Không trúng đòn, không va chạm khi đang nhảy | Ngắn; vẫn phải tránh vật cản | 1,3 s | +22 |
-| Lá Phong (Vàng) | Đuôi Lửa | Để lại vệt lửa. Đối thủ chạm vào bị chậm 1 giây | Không miễn đòn | 2,6 s | +15 |
+| Lá Sen (Ộp) | Nhảy Cóc | Bật lên cao, lướt qua đầu máy bay khác. Không trúng đòn, không va chạm khi đang nhảy | Ngắn; vẫn phải tránh vật cản | 2,0 s | +23 |
+| Lá Phong (Vàng) | Đuôi Lửa | Để lại vệt lửa. Đối thủ chạm vào bị chậm 1 giây | Không miễn đòn | 2,8 s | +20 |
 | Cá Chép (Mướp) | Vượt Vũ Môn | Lao nhanh nhất trong 8 chiêu | Bẻ lái còn 45%, không miễn đòn | 1,6 s | +24 |
 | Cà Rốt (Bông) | Phóng Củ | Đạt tốc độ tối đa ngay. Dùng được cả khi đang xoay vì trúng đòn hoặc đang bị chậm, và gỡ luôn hai trạng thái đó | Không miễn đòn | 2,0 s | +18 |
 | Trăng Khuya (Cú Mèo) | Màn Đêm | Tàng hình: không bị ngắm, đạn đang đuổi mất dấu, không trúng đòn | Tăng tốc ít | 4,5 s | +9 |
 | Hạt Dẻ (Nhím) | Cuộn Gai | Chạm ai người đó trúng đòn và văng ra. Bản thân không trúng đòn | Phải áp sát mới có lợi | 3,0 s | +13 |
-| Thuyền Giấy (Vịt) | Sóng Đẩy | Ngay lúc bấm, trong 16 m: đẩy dạt đối thủ sang bên, xóa đạn và phấn hoa của người khác | Không miễn đòn sau cú đẩy | 2,8 s | +15 |
+| Thuyền Giấy (Vịt) | Sóng Đẩy | Ngay lúc bấm, trong 16 m: đẩy dạt đối thủ sang bên, xóa đạn và phấn hoa của người khác | Không miễn đòn sau cú đẩy | 3,2 s | +21 |
 | Ống Tre (Trúc) | Rừng Trúc | Tăng tốc lâu nhất. Trúng đòn vẫn xoay, nhưng phần tăng tốc còn lại không mất | Tăng chậm, không miễn đòn | 5,5 s | +9 |
 
-Các số trên là điểm xuất phát. Khi làm sẽ chỉnh lại theo phần Cân bằng, còn cách hoạt động của chiêu thì giữ nguyên.
+Bảng ghi số cuối cùng. Ba chiêu đã chỉnh sau khi đo: Nhảy Cóc (từ 1,3 s, +22), Đuôi Lửa (từ 2,6 s, +15), Sóng Đẩy (từ 2,8 s, +15).
 
 ## Luật chung
 
@@ -83,6 +83,14 @@ Số đo trước khi sửa: 192 chặng, 2 đường đua, độ khó thường
 - Chia đều là 12,5%. Cá Chép đã vượt trội sẵn vì tốc độ tối đa cao nhất, không phải do chiêu.
 - Một lần dùng chiêu cũ lợi thêm trung bình 51 m so với không dùng. Chiêu mới nhắm khoảng 25–60 m; chiêu có tác dụng lên đối thủ thì nằm ở nửa dưới.
 - Thử nhanh cho thấy +32 trong 1,8 s lợi tới 96 m, nên Vượt Vũ Môn đã hạ xuống +24.
+
+Sau khi sửa, đo bằng `node pipeline/can-bang.mjs` trên ba bộ hạt giống (1, 101, 201), gộp 576 chặng:
+
+| | Lá Sen | Lá Phong | Cá Chép | Cà Rốt | Trăng Khuya | Hạt Dẻ | Thuyền Giấy | Ống Tre |
+|---|---|---|---|---|---|---|---|---|
+| Tỉ lệ thắng | 5,8% | 13,4% | 18,9% | 9,9% | 18,6% | 14,2% | 9,7% | 9,4% |
+
+Từng bộ 192 chặng dao động vài phần trăm; Lá Sen thấp nhất, có một bộ xuống 4,7%. Mỗi máy bay dùng chiêu 3,1–3,6 lần một chặng. Đây là máy lái đấu với nhau, chưa phải người chơi thật.
 
 ## Xong khi
 

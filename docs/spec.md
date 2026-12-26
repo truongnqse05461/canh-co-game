@@ -174,6 +174,7 @@ Kết quả: 22 model, 21 ảnh, 14 file âm thanh, tổng 8,9 MB.
 | `track.js` | Hình dạng đường đua, độ cao mặt đất, vị trí mọi vật |
 | `roster.js` | 8 máy bay, 5 bảo bối |
 | `sim.js` | Luật chơi: bay, va chạm, bảo bối, đối thủ máy, xếp hạng |
+| `skills.js` | 8 tuyệt chiêu và lúc nào máy lái dùng chiêu |
 | `world.js` | Cảnh: trời, đất, cỏ, nước, hầm, hoa, hàng rào |
 | `planes.js` | Ghép máy bay và phi công |
 | `fx.js` | Hạt và vệt cánh |
@@ -182,7 +183,7 @@ Kết quả: 22 model, 21 ảnh, 14 file âm thanh, tổng 8,9 MB.
 | `assets.js` | Nạp tài nguyên, khối tạm |
 | `main.js` | Màn hình, điều khiển, camera, vòng lặp |
 
-`track.js`, `roster.js`, `sim.js` không dùng Three.js hay trình duyệt nên chạy được trong Node.
+`track.js`, `roster.js`, `sim.js`, `skills.js` không dùng Three.js hay trình duyệt nên chạy được trong Node.
 
 ### 5.2 Vòng lặp
 
@@ -244,7 +245,7 @@ Mỗi đường có 16 hộp quà, 60 sao, 5 vòng gió. Đi ra khỏi hành lan
 - **Bắn:** trúng 6 phát thì đối thủ xoay vòng 1 giây và mất 2 sao.
 - **Sao:** tối đa 10, mỗi sao tăng 0,8% tốc độ và nạp thêm tuyệt chiêu.
 - **Lộn vòng:** né mọi đòn trong 0,62 giây, chờ 1,3 giây mới dùng lại được.
-- **Tuyệt chiêu:** miễn đòn và tăng tốc 2,6 giây. **Cả 8 máy bay hiện dùng chung hiệu ứng này**, chỉ khác tên và màu.
+- **Tuyệt chiêu:** mỗi máy bay một chiêu riêng, nằm trong `game/src/skills.js`. Chi tiết và số đo cân bằng ở [spec tuyệt chiêu](superpowers/specs/2026-12-26-tam-tuyet-chieu-design.md).
 
 | Bảo bối | Tác dụng | Tỉ lệ khi dẫn trước | Tỉ lệ khi ở phía sau |
 |---|---|---|---|
@@ -264,7 +265,7 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 
 | Cách kiểm tra | Nội dung | Kết quả gần nhất |
 |---|---|---|
-| `npm test` | 8 máy hoàn thành 3 vòng ở 2 đường × 2 độ khó; thả tay không kẹt; bay ngược không tính vòng; khiên và lộn vòng chặn đòn | 7/7 đạt |
+| `npm test` | 8 máy hoàn thành 3 vòng ở 2 đường × 2 độ khó; thả tay không kẹt; bay ngược không tính vòng; khiên và lộn vòng chặn đòn; 12 test cho tuyệt chiêu | 19/19 đạt |
 | `choi-thu.mjs` | Tự lái bằng phím thật cả 3 chế độ, chụp ảnh | Không lỗi, 60 FPS |
 | `thu-giao-dien.mjs` | Âm lượng, tạm dừng, đua lại, cửa sổ nhỏ | Đạt |
 | `do-game.mjs` | FPS, GPU, VRAM | 60 FPS ở 1080p, 25% GPU trên RTX 3060 |
@@ -275,7 +276,6 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 
 | Giới hạn | Ghi chú |
 |---|---|
-| 8 tuyệt chiêu giống nhau | Phần mô tả trong game hứa mỗi chiêu một kiểu, code chưa làm |
 | Bụi cây quá nặng | 312 bụi × 7.000 mặt, bằng một nửa cảnh; mức chất lượng Thấp không giảm phần này |
 | Chưa có nút cảm ứng, chưa chơi mạng | |
 | Tay cầm có code nhưng chưa thử | |

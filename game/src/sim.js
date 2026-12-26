@@ -1,12 +1,13 @@
 // Mô phỏng cuộc đua: bay, va chạm, vật phẩm, AI. Không phụ thuộc đồ họa. Bước cố định 1/60 giây.
 import { clamp, lerp, rng, wrapAngle } from './track.js';
 import { ROSTER, ITEMS } from './roster.js';
+import { active, aiSkill, hidden, skillOf } from './skills.js';
 export const DT = 1 / 60;
 const DIFF = { easy: 0.9, normal: 0.975, hard: 1.03 };
 
 export class Racer {
   constructor(def, slot, track, isPlayer) {
-    Object.assign(this, { def, slot, isPlayer, x: 0, y: 0, z: 0, yaw: 0, vyaw: 0, pitch: 0, roll: 0, speed: 0, lap: 0, stars: 0, item: null, itemN: 0, skill: 0,
+    Object.assign(this, { def, slot, isPlayer, x: 0, y: 0, z: 0, yaw: 0, vyaw: 0, pitch: 0, roll: 0, speed: 0, lap: 0, stars: 0, item: null, itemN: 0, skill: 0, sk: 0, skWait: 0,
       drift: 0, drifting: false, boost: 0, boostPow: 0, spin: 0, inv: 0, shield: 0, barrel: 0, barrelDir: 1, slow: 0, hp: 6, fireCd: 0, heat: 0, finished: 0, rank: slot + 1, lane: 0, laneT: 0, itemT: 0, input: { steer: 0, pitch: 0 }, lat: 0, knock: 0, stuck: 0 });
     const [v, a, h, d, w] = def.stats;
     this.vmax = 43.5 + v * 0.75; this.acc = 0.75 + a * 0.13; this.turn = 1.22 + h * 0.07; this.dturn = 1.55 + d * 0.06; this.mass = 0.7 + w * 0.15;
@@ -40,25 +41,26 @@ export class Sim {
     if (r.inv > 0 || r.barrel > 0 || r.finished) return false;
     if (r.shield > 0) { r.shield = 0; r.inv = 0.6; this.emit('pop', { r }); return false; }
     if (!strong) { r.hp -= 1; r.speed *= 0.95; this.emit('ping', { r }); if (r.hp > 0) return true; }
-    r.hp = 6; r.spin = 1.0; r.inv = 2.4; r.boost = 0; r.stars = Math.max(0, r.stars - 2); this.emit('hit', { r, by, kind }); if (by && by !== r) by.skill = Math.min(1, by.skill + 0.15); return true;
+    r.hp = 6; r.spin = 1.0; r.inv = 2.4; r.boost = 0; if (!active(r)?.keep) r.sk = 0; r.stars = Math.max(0, r.stars - 2); this.emit('hit', { r, by, kind }); if (by && by !== r) by.skill = Math.min(1, by.skill + 0.15); return true;
   }
-  target(r, range = 120) { let best = null, bs = 1e9; const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw); for (const o of this.racers) { if (o === r || o.finished) continue; const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz), c = (dx * fx + dz * fz) / (d || 1); if (d > range || c < 0.86) continue; const s = d * (2 - c); if (s < bs) { bs = s; best = o; } } return best; }
+  target(r, range = 120) { let best = null, bs = 1e9; const fx = Math.sin(r.yaw), fz = Math.cos(r.yaw); for (const o of this.racers) { if (o === r || o.finished || hidden(o)) continue; const dx = o.x - r.x, dz = o.z - r.z, d = Math.hypot(dx, dz), c = (dx * fx + dz * fz) / (d || 1); if (d > range || c < 0.86) continue; const s = d * (2 - c); if (s < bs) { bs = s; best = o; } } return best; }
   useItem(r) {
     if (!r.item || r.spin > 0) return; const k = r.item; this.emit('use', { r, item: k });
     if (k === 'honey') this.addBoost(r, 1.9, 17); if (k === 'bubble') r.shield = 7;
     if (k === 'chestnut') this.shots.push({ kind: 'nut', x: r.x, y: r.y, z: r.z, yaw: r.yaw, pitch: r.pitch, v: 88, t: 2.6, by: r, tgt: this.target(r) });
     if (k === 'pollen') this.clouds.push({ x: r.x - Math.sin(r.yaw) * 6, y: r.y, z: r.z - Math.cos(r.yaw) * 6, t: 9, arm: 0.7, by: r });
-    if (k === 'wind') { const t = this.order?.find(o => o !== r && !o.finished && o.progress > r.progress); if (t) this.shots.push({ kind: 'wind', x: r.x, y: r.y + 2, z: r.z, yaw: r.yaw, pitch: 0, v: 105, t: 9, by: r, tgt: t, home: true, idx: r.idx }); else this.addBoost(r, 1, 10); }
+    if (k === 'wind') { const t = this.order?.find(o => o !== r && !o.finished && !hidden(o) && o.progress > r.progress); if (t) this.shots.push({ kind: 'wind', x: r.x, y: r.y + 2, z: r.z, yaw: r.yaw, pitch: 0, v: 105, t: 9, by: r, tgt: t, home: true, idx: r.idx }); else this.addBoost(r, 1, 10); }
     if (--r.itemN <= 0) r.item = null; r.itemT = 0.7;
   }
-  useSkill(r) { if (r.skill < 1 || r.spin > 0) return; r.skill = 0; r.inv = 2.6; this.addBoost(r, 2.6, 19); this.emit('skill', { r }); }
+  // Chiêu có đồng hồ riêng (sk), không cộng dồn thời gian với boost của vật phẩm
+  useSkill(r) { const k = skillOf(r); if (r.skill < 1 || (r.spin > 0 && !k.escape)) return; r.skill = r.skWait = 0; r.sk = k.t; if (k.inv) r.inv = Math.max(r.inv, k.t); k.start?.(this, r); this.emit('skill', { r }); }
   fire(r) { if (r.fireCd > 0 || r.spin > 0) return; r.fireCd = 0.13; const s = Math.sin(r.yaw), c = Math.cos(r.yaw), o = (r.gun = -(r.gun || 1)) * 1.1; this.shots.push({ kind: 'seed', x: r.x - c * o + s * 2, y: r.y, z: r.z + s * o + c * 2, yaw: r.yaw, pitch: r.pitch, v: 135, t: 0.8, by: r, tgt: this.target(r, 75) }); this.emit('fire', { r }); }
   fly(r, inp) {
     const T = this.track, dt = DT; r.input = inp;
-    for (const k of ['boost', 'spin', 'inv', 'shield', 'barrel', 'slow', 'fireCd', 'stuck']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
+    for (const k of ['sk', 'boost', 'spin', 'inv', 'shield', 'barrel', 'slow', 'fireCd', 'stuck']) if (r[k] > 0) r[k] = Math.max(0, r[k] - dt);
     if (inp.fire) this.fire(r); if (inp.item) this.useItem(r); if (inp.skill) this.useSkill(r);
     if (inp.roll && r.barrel <= 0 && r.spin <= 0 && !r.rollLock) { r.barrel = 0.62; r.barrelDir = inp.steer < 0 ? -1 : 1; r.rollLock = 1.3; this.emit('roll', { r }); } r.rollLock = Math.max(0, (r.rollLock || 0) - dt);
-    const ctl = r.spin > 0 ? 0.15 : 1; let steer = clamp(inp.steer, -1, 1) * ctl;
+    const ctl = r.spin > 0 ? 0.15 : 1; const sk = active(r); let steer = clamp(inp.steer, -1, 1) * ctl * (sk?.steer || 1); sk?.tick?.(this, r);
     const wantDrift = inp.drift && Math.abs(steer) > 0.25 && r.spin <= 0;
     if (wantDrift) { r.drifting = true; const b = r.drift; r.drift = Math.min(1, r.drift + dt * 0.75); if (b < 0.45 && r.drift >= 0.45) this.emit('charge', { r }); }
     else if (r.drifting) { r.drifting = false; if (r.drift > 0.45) { this.addBoost(r, 0.5 + r.drift * 0.8, 9 + r.drift * 5); this.emit('driftboost', { r }); } r.drift = 0; }
@@ -67,8 +69,8 @@ export class Sim {
     r.vyaw += wrapAngle(r.yaw - r.vyaw) * (1 - Math.exp(-(r.drifting ? 3.2 : 9) * dt));
     r.pitch = lerp(r.pitch, clamp(inp.pitch, -1, 1) * 0.52 * ctl, 1 - Math.exp(-5 * dt));
     let vm = r.vmax * (1 + 0.008 * Math.min(10, r.stars)) * (r.isPlayer && !this.autopilot ? 1 : r.pace || 1);
-    if (r.boost > 0) vm += r.boostPow; if (r.slow > 0) vm *= 0.62; if (r.spin > 0) vm *= 0.35; if (r.drifting) vm *= 0.965; if (inp.brake) vm *= 0.55; if (r.finished) vm *= 0.7;
-    r.speed = lerp(r.speed, vm, 1 - Math.exp(-(vm < r.speed ? 2.2 : r.boost > 0 ? 3.6 : r.acc) * dt));
+    const push = Math.max(r.boost > 0 ? r.boostPow : 0, sk ? sk.pow : 0); vm += push; if (r.slow > 0) vm *= 0.62; if (r.spin > 0) vm *= 0.35; if (r.drifting) vm *= 0.965; if (inp.brake) vm *= 0.55; if (r.finished) vm *= 0.7;
+    r.speed = lerp(r.speed, vm, 1 - Math.exp(-(vm < r.speed ? 2.2 : push > 0 ? 3.6 : r.acc) * dt));
     const cp = Math.cos(r.pitch); r.x += Math.sin(r.vyaw) * cp * r.speed * dt; r.z += Math.cos(r.vyaw) * cp * r.speed * dt; r.y += Math.sin(r.pitch) * r.speed * dt;
     if (r.barrel > 0) { const k = r.barrelDir * 15 * dt; r.x -= Math.cos(r.yaw) * k; r.z += Math.sin(r.yaw) * k; }
     if (Math.abs(r.knock) > 0.05) { r.x -= Math.cos(r.yaw) * r.knock * dt; r.z += Math.sin(r.yaw) * r.knock * dt; r.knock *= Math.exp(-5 * dt); }
@@ -98,16 +100,16 @@ export class Sim {
     const out = { steer, pitch: clamp((ty - r.y) * 0.22, -1, 1), drift: Math.abs(err) > (r.drifting ? 0.1 : 0.2) };
     if (r.finished) return out;
     if (r.item) { r.itemT -= DT; if (r.itemT <= 0 && !(r.item === 'chestnut' && !this.target(r, 90))) out.item = true; }
-    if (r.skill >= 1 && Math.abs(err) < 0.1 && R() < 0.01) out.skill = true;
+    if (r.skill >= 1 && aiSkill(this, r, err)) out.skill = true;
     if (R() < 0.006 && this.target(r, 45)) r.burst = 0.5; if (r.burst > 0) { r.burst -= DT; out.fire = R() < 0.6; }
     return out;
   }
-  bump() { const A = this.racers; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz); if (d > 2.7 || d < 1e-4) continue; const p = (2.7 - d) / d, m = a.mass / (a.mass + b.mass); a.x -= dx * p * (1 - m); a.z -= dz * p * (1 - m); b.x += dx * p * m; b.z += dz * p * m; const s = Math.sign((dx * -Math.cos(a.yaw)) + dz * Math.sin(a.yaw)) || 1; a.knock -= s * 5 * (1 - m); b.knock += s * 5 * m; if ((a.bumpT || 0) < this.time) { a.bumpT = this.time + 0.4; this.emit('bump', { r: a, o: b }); } } }
+  bump() { const A = this.racers; for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) { const a = A[i], b = A[j], dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, d = Math.hypot(dx, dy, dz); if (d > 2.7 || d < 1e-4 || active(a)?.ghost || active(b)?.ghost) continue; const p = (2.7 - d) / d, m = a.mass / (a.mass + b.mass); a.x -= dx * p * (1 - m); a.z -= dz * p * (1 - m); b.x += dx * p * m; b.z += dz * p * m; const s = Math.sign((dx * -Math.cos(a.yaw)) + dz * Math.sin(a.yaw)) || 1; a.knock -= s * 5 * (1 - m); b.knock += s * 5 * m; if ((a.bumpT || 0) < this.time) { a.bumpT = this.time + 0.4; this.emit('bump', { r: a, o: b }); } } }
   pickups() {
     for (const b of this.boxes) { if (b.t > 0) { b.t -= DT; continue; } for (const r of this.racers) if ((r.x - b.x) ** 2 + (r.z - b.z) ** 2 + (r.y - b.y) ** 2 * 0.5 < 9) { b.t = 4; this.emit('box', { r, b }); this.give(r); break; } }
     for (const b of this.stars) { if (b.t > 0) { b.t -= DT; continue; } for (const r of this.racers) if ((r.x - b.x) ** 2 + (r.z - b.z) ** 2 + (r.y - b.y) ** 2 * 0.6 < 7) { b.t = 8; r.stars = Math.min(10, r.stars + 1); r.skill = Math.min(1, r.skill + 0.035); this.emit('star', { r, b }); break; } }
     this.track.rings.forEach((g, k) => { for (const r of this.racers) { const dx = r.x - g.x, dz = r.z - g.z, f = dx * Math.sin(g.yaw) + dz * Math.cos(g.yaw), l = -dx * Math.cos(g.yaw) + dz * Math.sin(g.yaw); if (Math.abs(f) < 1.3 && Math.hypot(l, r.y - g.y) < g.r && !(r.ringT > this.time)) { r.ringT = this.time + 1; this.addBoost(r, 1.1, 14); this.emit('ring', { r, k }); } } });
-    this.clouds = this.clouds.filter(c => { c.t -= DT; c.arm -= DT; for (const r of this.racers) if (!(r === c.by && c.arm > 0) && (r.x - c.x) ** 2 + (r.z - c.z) ** 2 + (r.y - c.y) ** 2 < 22) { if (r.inv <= 0) { if (r.shield > 0) { r.shield = 0; this.emit('pop', { r }); } else { r.slow = 1.6; this.emit('sneeze', { r, by: c.by }); } } return false; } return c.t > 0; });
+    this.clouds = this.clouds.filter(c => { c.t -= DT; c.arm -= DT; for (const r of this.racers) if (!(r === c.by && c.arm > 0) && (r.x - c.x) ** 2 + (r.z - c.z) ** 2 + (r.y - c.y) ** 2 < (c.kind === 'fire' ? 9 : 22)) { if (r.inv <= 0) { if (r.shield > 0) { r.shield = 0; this.emit('pop', { r }); } else if (c.kind === 'fire') { r.slow = Math.max(r.slow, 1); this.emit('burn', { r, by: c.by }); } else { r.slow = 1.6; this.emit('sneeze', { r, by: c.by }); } } return false; } return c.t > 0; });
   }
   stepShots() {
     this.shots = this.shots.filter(s => { s.t -= DT; if (s.t <= 0) return false; const t = s.tgt;

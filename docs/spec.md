@@ -163,7 +163,7 @@ Kết quả: 22 model, 21 ảnh, 14 file âm thanh, tổng 8,9 MB.
 - Mọi model được đưa về cùng cỡ: đạo cụ cao 1, máy bay có cạnh dài nhất bằng 1 rồi phóng lên 4.
 - Một máy bay gồm thân, cánh quạt ở `nose`, phi công ở `seat` với động tác `Fly`, và khiên bong bóng ẩn sẵn.
 - Cánh quạt là một đĩa mờ vẽ bằng shader, không phải model.
-- Đạo cụ lặp lại (nấm, bụi cây, chậu) được vẽ gộp, chia theo ô 110 đơn vị để bỏ qua ô ngoài khung hình.
+- Đạo cụ lặp lại (nấm, bụi cây, chậu) được vẽ gộp, chia theo ô 110 đơn vị để bỏ qua ô ngoài khung hình. Mỗi ô dùng bản nhiều mặt khi ở gần, ít mặt khi ở xa; các bản dùng chung đỉnh, danh sách mặt nằm trong `lod.json` (89 KB) do `pipeline/lam-lod.mjs` tạo.
 
 ## 5. Game engine
 
@@ -177,6 +177,8 @@ Kết quả: 22 model, 21 ảnh, 14 file âm thanh, tổng 8,9 MB.
 | `skills.js` | 8 tuyệt chiêu và lúc nào máy lái dùng chiêu |
 | `world.js` | Cảnh: trời, đất, cỏ, nước, hầm, hoa, hàng rào |
 | `planes.js` | Ghép máy bay và phi công |
+| `quality.js` | Ba mức đồ họa và bộ tự động, không dùng Three.js |
+| `fps.js` | Bảng FPS khi thêm `?fps` |
 | `fx.js` | Hạt và vệt cánh |
 | `post.js` | Hậu kỳ |
 | `audio.js` | Nhạc, tiếng động, tiếng động cơ |
@@ -203,7 +205,8 @@ Cùng hạt giống và cùng thao tác thì `sim.js` cho kết quả giống nh
 | Nước, trời, sao, đom đóm | Shader tự viết |
 | Hạt | Hồ cố định 2.600 hạt |
 | Hậu kỳ | Phát sáng, nhòe tốc độ, vệt gió, tối góc, bạc màu khi trúng đòn, khử răng cưa 4× |
-| Mức chất lượng | Thấp, Vừa, Cao: giảm cỏ còn 30%, 60%, 100%; Thấp và Vừa dùng bóng 2048 px và không tăng điểm ảnh |
+| Mức đồ họa | **Cao:** tối đa 1,5 điểm ảnh, khử răng cưa 4×, bóng 3072, đủ cỏ. **Vừa:** 1 điểm ảnh, FXAA, bóng 2048, cỏ 60%. **Thấp:** 66% độ phân giải, không khử răng cưa, không phát sáng, bóng 1024 vẽ lại mỗi 2 khung, cỏ 30%, bụi cây ít mặt nhất. Đổi có tác dụng ngay |
+| Tự động (mặc định) | Ngoài cuộc đua hạ mức; trong cuộc đua chỉ đổi độ phân giải 100, 85, 70, 55%; nghẽn CPU thì dừng |
 
 ### 5.4 Camera
 
@@ -265,18 +268,22 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 
 | Cách kiểm tra | Nội dung | Kết quả gần nhất |
 |---|---|---|
-| `npm test` | 8 máy hoàn thành 3 vòng ở 2 đường × 2 độ khó; thả tay không kẹt; bay ngược không tính vòng; khiên và lộn vòng chặn đòn; 12 test cho tuyệt chiêu | 19/19 đạt |
+| `npm test` | 8 máy hoàn thành 3 vòng ở 2 đường × 2 độ khó; thả tay không kẹt; bay ngược không tính vòng; khiên và lộn vòng chặn đòn; 12 test cho tuyệt chiêu; 11 test cho bộ đồ họa tự động | 30/30 đạt |
 | `choi-thu.mjs` | Tự lái bằng phím thật cả 3 chế độ, chụp ảnh | Không lỗi, 60 FPS |
 | `thu-giao-dien.mjs` | Âm lượng, tạm dừng, đua lại, cửa sổ nhỏ | Đạt |
 | `do-game.mjs` | FPS, GPU, VRAM | 60 FPS ở 1080p, 25% GPU trên RTX 3060 |
+| `do-chi-phi.mjs` | GPU, CPU mỗi khung theo mức đồ họa | Vừa 32%, Thấp 12% GPU so với mức Cao cũ |
+| `do-khung.mjs` | Khung khựng trong một vòng đua | @@KHUNG@@ |
+| `thu-tu-dong.mjs` | Nút đổi mức, bộ tự động với máy khỏe, card yếu giả, CPU nghẽn | Đạt |
 
-Địa chỉ game nhận tham số để thử nhanh, ví dụ `?go=garden&skip&auto&p=0&q=2`: vào thẳng đường đua, bỏ giới thiệu, tự lái, máy bay số 0, chất lượng cao.
+Địa chỉ game nhận tham số để thử nhanh, ví dụ `?go=garden&skip&auto&p=0&q=2`: vào thẳng đường đua, bỏ giới thiệu, tự lái, máy bay số 0, chất lượng cao. Thêm `?fps` để hiện FPS.
 
 ## 8. Giới hạn đã biết
 
 | Giới hạn | Ghi chú |
 |---|---|
-| Bụi cây quá nặng | 312 bụi × 7.000 mặt, bằng một nửa cảnh; mức chất lượng Thấp không giảm phần này |
+| Chưa đo trên card yếu thật | Chỉ biết game nhẹ đi bao nhiêu trên RTX 3060 |
+| Mức Thấp mất quầng sáng của đèn ban đêm | Do tắt hiệu ứng lóa sáng |
 | Chưa có nút cảm ứng, chưa chơi mạng | |
 | Tay cầm có code nhưng chưa thử | |
 | Âm thanh chưa có người nghe duyệt | Mới kiểm tra bằng phổ âm và âm lượng |

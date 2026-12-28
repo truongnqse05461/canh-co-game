@@ -43,7 +43,7 @@ Mở http://127.0.0.1:5199.
 | RAM | 8 GB | 16 GB |
 | Trình duyệt | Hỗ trợ WebGL 2 | Chrome hoặc Edge bản mới |
 
-Hai cột trên là **ước tính**. Máy đã đo thật là RTX 3060: 60 FPS ở 1080p, dùng khoảng 25% GPU.
+Hai cột trên là **ước tính**. Máy đã đo thật là RTX 3060: 60 FPS ở 1080p, dùng khoảng 25% GPU. Đồ họa mặc định là **Tự động**: máy đuối thì game tự giảm. Thêm `?fps` vào cuối địa chỉ để xem FPS trên máy bạn.
 
 Game chạy trong trình duyệt nên dùng được trên Windows, macOS và Linux, nhưng mới thử thật trên Windows. Cần bàn phím (tay cầm có hỗ trợ nhưng chưa thử); điện thoại chưa chơi được. Số đo và lưu ý từng hệ điều hành: [docs/cau-hinh.md](docs/cau-hinh.md).
 
@@ -104,6 +104,10 @@ cd game && npm test && npm run build
 node pipeline/choi-thu.mjs http://127.0.0.1:5199/ work/play race 3    # tự lái bằng phím thật, chụp ảnh
 node pipeline/thu-giao-dien.mjs                                       # cài đặt, tạm dừng, màn nhỏ
 node pipeline/do-game.mjs                                             # FPS, GPU, VRAM
+node pipeline/do-chi-phi.mjs Cao=http://127.0.0.1:5199/?q=2 Thấp=http://127.0.0.1:5199/?q=0   # GPU, CPU mỗi khung
+node pipeline/do-khung.mjs                                            # tìm khung khựng
+node pipeline/thu-tu-dong.mjs http://127.0.0.1:5199/ dua              # chế độ đồ họa Tự động
+node pipeline/lam-lod.mjs                                             # chạy lại sau khi sinh lại bụi cây, đạo cụ
 ```
 
 ## Giấy phép cần nhớ

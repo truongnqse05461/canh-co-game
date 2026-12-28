@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 export const ASSET_REPORT = { ai: [], temp: [] };
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), tl = new THREE.TextureLoader();
-export const models = {}, tex = {}; export let manifest = { models: {}, img: [], audio: [] };
+export const models = {}, tex = {}, lods = {}; export let manifest = { models: {}, img: [], audio: [] };
 export const img = n => `assets/img/${n}.webp`;
 export const hasImg = n => manifest.img.includes(n);
 export async function loadAll(onProgress) {
@@ -12,6 +12,7 @@ export async function loadAll(onProgress) {
   const jobs = [], M = Object.entries(manifest.models); let done = 0; const total = M.length + 1 || 1;
   for (const [n, meta] of M) jobs.push(loader.loadAsync(`assets/models/${n}.glb`).then(g => { models[n] = { scene: g.scene, clips: g.animations, meta }; ASSET_REPORT.ai.push(n); g.scene.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = !o.isSkinnedMesh; const m = o.material; m.metalness = 0; m.roughness = Math.max(0.55, m.roughness ?? 0.7); if (m.map) { m.map.anisotropy = 4; m.emissiveMap = m.map; m.emissive.set('#fff'); m.emissiveIntensity = 0.22; } } }); }).catch(e => console.warn('thiếu model', n, e.message)).finally(() => onProgress?.(++done / total)));
   for (const n of ['cloud1', 'cloud2', 'cloud3', 'bark', 'petal']) if (hasImg(n)) jobs.push(tl.loadAsync(img(n)).then(t => { t.colorSpace = THREE.SRGBColorSpace; tex[n] = t; }));
+  jobs.push(fetch('assets/lod.json').then(r => r.json()).then(async j => { await MeshoptDecoder.ready; for (const [n, d] of Object.entries(j)) lods[n] = { v: d.v, i: d.i, l: d.l.map(([k, s]) => { const o = new Uint8Array(k * 2); MeshoptDecoder.decodeIndexBuffer(o, k, 2, Uint8Array.from(atob(s), c => c.charCodeAt(0))); return new Uint16Array(o.buffer); }) }; }).catch(() => { /* chưa chạy lam-lod: dùng model gốc */ }));
   await Promise.all(jobs); onProgress?.(1);
 }
 const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o });
@@ -38,3 +39,5 @@ export function getModel(name, fallback, fit = 'height') {
 }
 // Gộp model thành các cặp geometry/material để vẽ instanced
 export function bake(obj) { obj.updateMatrixWorld(true); const out = []; obj.traverse(o => { if (o.isMesh) { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); out.push([g, o.material]); } }); return out; }
+// Như bake, kèm các bản ít mặt dùng chung đỉnh (lod.json). Model đã sinh lại mà chưa chạy lam-lod thì bỏ qua.
+export function bakeLod(name, obj) { const P = bake(obj), d = lods[name], g = P[0][0]; if (d && P.length === 1 && g.index && g.attributes.position.count === d.v && g.index.count === d.i) P[0][2] = [g, ...d.l.map(ix => { const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(new THREE.BufferAttribute(ix, 1)); return h; })]; return P; }

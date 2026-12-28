@@ -35,14 +35,17 @@ Giai đoạn 1 và 2 nên làm trước. Giai đoạn 4 và 5 độc lập với
 
 ## Giai đoạn 2: Chạy mượt trên máy yếu
 
-| # | Việc | Vì sao | Công nghệ | Xong khi |
-|---|---|---|---|---|
-| 1 | Bụi cây và nấm ở xa dùng bản ít mặt hơn (LOD) | 312 bụi × 7.000 mặt, bằng nửa cảnh | [InstancedMesh2](https://github.com/agargaro/instanced-mesh) hoặc tự viết trên phần chia ô; glTF-Transform để giảm mặt | Mỗi khung bớt ít nhất 1 triệu tam giác, nhìn không thấy khác |
-| 2 | Tự hạ độ phân giải và chất lượng khi FPS tụt | Ba mức chất lượng hiện cho FPS gần như nhau | Tự viết | Mức Thấp nhanh hơn rõ rệt mức Cao |
-| 3 | Chuẩn bị shader và ảnh ở màn chờ | Từng có khung hình 100 ms, chưa rõ nguyên nhân | `compileAsync`, `initTexture` của Three.js | Không có khung nào quá 50 ms khi vào đua |
-| 4 | Hiện FPS khi thử nghiệm | Cần số đo trên máy người khác | [stats-gl](https://www.npmjs.com/package/stats-gl) | Bật được bằng tham số trên địa chỉ |
+**Đã xong 28/12/2026**, xem [spec](superpowers/specs/2026-12-26-toi-uu-may-yeu-design.md).
 
-Mỗi việc đo trước và sau bằng `pipeline/do-game.mjs`. Việc nào không nhanh hơn thì bỏ.
+| Việc | Kết quả |
+|---|---|
+| Ba mức đồ họa khác nhau thật sự | So với mức Cao cũ, Vừa còn 32% GPU, Thấp còn 12% |
+| Tự động giảm khi máy đuối | Mặc định cho người chơi mới, có 11 test |
+| Vẽ thử trước khi vào đua | Không còn khung 50–80 ms khi đạn và hộp quà xuất hiện lần đầu |
+| Bụi cây và đạo cụ ít mặt hơn | Mỗi khung bớt khoảng 1,2 triệu tam giác |
+| Xem FPS | Thêm `?fps` vào địa chỉ, tự viết nên không cần stats-gl |
+
+**Còn thiếu:** số đo trên một máy có card tích hợp thật.
 
 ## Giai đoạn 3: Điện thoại và đưa lên mạng
 
@@ -86,7 +89,7 @@ Chi phí sinh tài nguyên trên RTX 3060, tính theo số đo thật: mỗi mod
 
 | # | Việc | Công nghệ | Xong khi |
 |---|---|---|---|
-| 1 | Chuyển luật chơi sang TypeScript | TypeScript | `sim`, `track`, `roster` có kiểu dữ liệu, 7 test vẫn đạt |
+| 1 | Chuyển luật chơi sang TypeScript | TypeScript | `sim`, `track`, `roster` có kiểu dữ liệu, test vẫn đạt |
 | 2 | Cho luật chơi nhận nhiều người | Sửa `sim.js`, hiện chỉ nhận một người | Test với 2 đến 8 người, chỗ trống do máy lái |
 | 3 | Server nắm quyền quyết định | Node.js, [Colyseus](https://docs.colyseus.io) | Hai máy đua chung một phòng qua Tailscale |
 | 4 | Bù trễ mạng | Phần có sẵn của Colyseus | Vẫn lái mượt khi trễ 100 ms |
@@ -114,7 +117,7 @@ Có tài khoản là có dữ liệu cá nhân, nên lúc đó cần thêm phầ
 | Ảnh trong model | WebP | KTX2 | 3 |
 | Lưới | Meshopt, glTF-Transform | Các bản ít mặt (LOD) | 2 |
 | Âm thanh | Web Audio | Không | |
-| Kiểm tra | node:test, Playwright | stats-gl | 2 |
+| Kiểm tra | node:test, Playwright, `?fps` | Không | |
 | Server | Chưa có | Node.js, Colyseus | 5 |
 | Dữ liệu | Lưu trong trình duyệt | PostgreSQL, Redis | 6 |
 | Vận hành | Chạy trên máy cá nhân | CDN, HTTPS; sau đó Docker | 3, 6 |

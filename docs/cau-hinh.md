@@ -26,18 +26,24 @@ Lần đầu mở game tải khoảng 9 MB tài nguyên.
 
 Tất cả đo trên RTX 3060, Chrome chạy ẩn, 8 máy bay cùng đua ở Vườn Sớm Mai.
 
-### Theo mức chất lượng, không khóa FPS
+### Theo mức đồ họa
 
-| Chất lượng | Độ phân giải | FPS |
-|---|---|---|
-| Cao | 1920×1080 | 279 |
-| Vừa | 1920×1080 | 306 |
-| Thấp | 1920×1080 | 290 |
-| Thấp | 1280×720 | 275 |
+Đo ngày 28/12/2026, cửa sổ 1920×1080 với tỉ lệ điểm ảnh 1,5, trung bình 3 vị trí trên đường Vườn, mỗi mức đo hai lần.
 
-Các số gần như bằng nhau, nghĩa là **mức chất lượng thấp chưa giúp được nhiều**. Nó giảm cỏ, nhưng 312 bụi cây, phần nặng nhất của cảnh, vẫn vẽ đủ 7.000 mặt mỗi bụi.
+| Mức | Vẽ thật ở | GPU mỗi khung | So với mức Cao trước khi tối ưu |
+|---|---|---|---|
+| Cao, trước khi tối ưu | 2880×1620 | 5,3 ms | |
+| Cao | 2880×1620 | 5,0 ms | 95% |
+| Vừa | 1920×1080 | 1,7 ms | 32% |
+| Thấp | 1267×712 | 0,6 ms | 12% |
 
-### Giả lập CPU yếu, khóa 60 FPS
+Mức **Tự động** là mặc định cho người chơi mới: ở màn hình chính tự chọn mức, trong lúc đua chỉ tăng giảm độ phân giải. Thử với card yếu giả (vẽ mỗi khung nhiều lần): từ 25 lên 60 FPS ở màn hình chính, từ 41 lên 60 FPS khi đang đua.
+
+### Muốn đo trên máy khác
+
+Mở game với `?fps` ở cuối địa chỉ. Góc trên hiện FPS, khung chậm nhất, thời gian CPU, mức đồ họa, độ phân giải thật và tên card. Số chỉ hiện trên màn hình, không gửi đi đâu.
+
+### Giả lập CPU yếu, khóa 60 FPS (đo 25/12, trước khi tối ưu)
 
 | CPU chậm đi | Thiết lập | FPS | 99% khung hình vẽ trong |
 |---|---|---|---|

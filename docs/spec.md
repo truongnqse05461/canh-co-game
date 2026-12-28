@@ -273,7 +273,7 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 | `thu-giao-dien.mjs` | Âm lượng, tạm dừng, đua lại, cửa sổ nhỏ | Đạt |
 | `do-game.mjs` | FPS, GPU, VRAM | 60 FPS ở 1080p, 25% GPU trên RTX 3060 |
 | `do-chi-phi.mjs` | GPU, CPU mỗi khung theo mức đồ họa | Vừa 32%, Thấp 12% GPU so với mức Cao cũ |
-| `do-khung.mjs` | Khung khựng trong một vòng đua | @@KHUNG@@ |
+| `do-khung.mjs` | Khung khựng trong một vòng đua | Lần đo cuối 6/6 vòng không có khung nào quá 50 ms; lần trước đó 5/6 |
 | `thu-tu-dong.mjs` | Nút đổi mức, bộ tự động với máy khỏe, card yếu giả, CPU nghẽn | Đạt |
 
 Địa chỉ game nhận tham số để thử nhanh, ví dụ `?go=garden&skip&auto&p=0&q=2`: vào thẳng đường đua, bỏ giới thiệu, tự lái, máy bay số 0, chất lượng cao. Thêm `?fps` để hiện FPS.

@@ -1,6 +1,6 @@
 # Spec: chạy mượt trên máy yếu
 
-Ngày 26/12/2026. **Trạng thái: chờ duyệt, chưa code.** Thuộc giai đoạn 2 của [roadmap](../../roadmap.md).
+Ngày 26/12/2026. **Trạng thái: đã duyệt và làm xong 28/12/2026.** Kết quả ở cuối file. Thuộc giai đoạn 2 của [roadmap](../../roadmap.md).
 
 ## Vì sao làm
 
@@ -108,3 +108,22 @@ Máy này không có card yếu để thử, nên các mục tiêu trên chỉ c
 ## Không làm trong đợt này
 
 Nút cảm ứng, nén ảnh KTX2, PWA (giai đoạn 3), WebGPU, đổi thiết kế cảnh.
+
+## Kết quả
+
+| Tiêu chí | Kết quả |
+|---|---|
+| 1. Thấp ≤ 35% GPU, ≤ 80% CPU | 12% GPU; CPU khoảng 20–25%, số CPU nhiễu nhiều giữa các lần đo |
+| 2. Vừa ≤ 70% GPU | 32% |
+| 3. Cao không chậm hơn, nhìn không khác | 95% GPU; ảnh so sánh cùng cảnh ở hai đường không thấy khác |
+| 4. Không khung nào quá 50 ms | Lần đo cuối đạt 6/6. Lần ngay trước đó 5/6: một lần có cụm khung 60–365 ms, chưa rõ nguyên nhân và không lặp lại khi ghi vết 6 lần |
+| 5. Test bộ tự động | 11 test đạt |
+| 6. Test cũ | 19 test đạt, luật chơi không đổi |
+| 7. Tài liệu | Đã cập nhật |
+
+Khác với dự kiến:
+
+- Vừa và Thấp chỉ vẽ tối đa 1 điểm ảnh cho mỗi điểm CSS, nên trên màn hình nét cao tỉ lệ giảm lớn hơn. Phần giảm trong bảng gồm cả điều này (đo ở tỉ lệ điểm ảnh 1,5).
+- Một khung khựng lớn khác nằm ở bảng thông tin HTML, không phải cảnh 3D: chữ viền dày vẽ lần đầu mất khoảng 60 ms. Giờ được vẽ sẵn trong màn giới thiệu. Bấm Space sau 0,7 giây: trước khựng 106–174 ms, giờ không.
+- Bộ tự động có thêm luật: trễ hơn 5% số khung trong 6 giây cũng hạ một nấc, vì nếu chỉ dùng ngưỡng 10% thì game kẹt ở 52–56 FPS. Hai nấc liền không khá hơn thì dừng và trả lại độ nét.
+- Các bước 2 đến 5 nằm chung một commit vì sửa cùng những dòng code.

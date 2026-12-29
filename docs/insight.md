@@ -296,7 +296,7 @@ Ghi ngày 30/12/2026. Mục đích: bán được ở mọi nước, kể cả E
 | Dán màu | 2–4 giây | 2 giây |
 | **Một model có màu** | Khoảng 230–245 giây | **Khoảng 135 giây**, chưa tính nạp model và khởi động ComfyUI |
 
-Lưới 512³ sau khi giảm còn 14.000 mặt trông không khác lưới 256³, nên dùng 256³. Ổ C thấp nhất 11,2 GB, chưa lần nào phải dừng.
+Lưới 512³ sau khi giảm còn 14.000 mặt trông không khác lưới 256³, nên dùng 256³. Ổ C thấp nhất 11,1 GB, chưa lần nào phải dừng.
 
 ### Độ ổn định
 
@@ -310,7 +310,7 @@ Lưới 512³ sau khi giảm còn 14.000 mặt trông không khác lưới 256³
 | **Khối vẹo thì vẽ lại ảnh mẫu, đừng đổi seed** | Đúng với cả TripoSG (cá chép, ếch) lẫn Hunyuan3D (cáo ngửa mặt ở phần D) |
 | TripoSG giữ một phần góc chụp của ảnh | Máy bay cáo ra bị nghiêng 17° và chúi 10°. Bước xoay cũ chỉ sửa được hướng mũi nên phải viết bước dựng thẳng mới |
 | Dựng thẳng bằng mặt đối xứng | Tìm mặt phẳng chia đôi máy bay để sửa nghiêng và hướng mũi, lấy mặt cánh để sửa ngẩng/chúi. Dưới 1 giây, không cần GPU |
-| Độ lệch đối xứng là điểm tự chấm tốt | Bản tốt 0,014–0,026; bản vẹo 0,035–0,046. Có thể lấy mốc 0,03 để tự loại, nhưng mới thử trên 6 thiết kế máy bay |
+| Độ lệch đối xứng là điểm tự chấm tốt | Bản tốt 0,014–0,026; bản vẹo 0,035–0,046. Có thể lấy mốc 0,03 để tự loại, nhưng mới thử trên 5 thiết kế máy bay |
 | Tách khỏi ComfyUI thì ít tốn bộ nhớ | TripoSG chạy bằng script riêng, xong là trả hết VRAM trước khi nạp model tô |
 
 ### Bẫy giấy phép nằm ngay trong repo TripoSG

@@ -1,9 +1,9 @@
 // Rút gọn số mặt cho bụi cây và đạo cụ. Kết quả chỉ là danh sách mặt mới dùng chung đỉnh với model gốc,
-// ghi vào game/public/assets/lod.json. Sinh lại model thì chạy lại: node pipeline/lam-lod.mjs
+// ghi vào game/public/assets/lod.json. Sinh lại model thì chạy lại: node game/tools/build-lod.mjs
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import { writeFileSync } from 'fs';
-const goc = new URL('../game/', import.meta.url),
+const goc = new URL('../', import.meta.url),
   req = createRequire(new URL('package.json', goc)),
   imp = (n) => import(pathToFileURL(req.resolve(n)).href);
 const { NodeIO } = await imp('@gltf-transform/core'),

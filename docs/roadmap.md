@@ -27,15 +27,15 @@ Giai đoạn 1 và 2 nên làm trước. Giai đoạn 4 và 5 độc lập với
 
 | Việc | Hiện trạng | Xong khi |
 |---|---|---|
-| Làm 8 tuyệt chiêu khác nhau | **Đã xong 26/12/2026**, xem [spec](superpowers/specs/2026-12-26-tam-tuyet-chieu-design.md) | Mỗi chiêu làm đúng mô tả, có test riêng, không chiêu nào thắng áp đảo khi 8 máy tự đua |
+| Làm 8 tuyệt chiêu khác nhau | **Đã xong 26/12/2026**, xem [spec](superpowers/specs/2026-12-26-eight-skills-design.md) | Mỗi chiêu làm đúng mô tả, có test riêng, không chiêu nào thắng áp đảo khi 8 máy tự đua |
 | Nghe duyệt âm thanh | Mới kiểm tra bằng máy | Có người nghe 2 bản nhạc, 12 tiếng động và chốt cái nào cần sinh lại |
 | Thử tay cầm | Có code, chưa thử; chưa có nút phanh và tạm dừng | Chơi trọn một chặng bằng tay cầm |
-| Thử trên macOS và Linux | Mới chạy trên Windows | Có số FPS thật, cập nhật [cau-hinh.md](cau-hinh.md) |
-| Chạy thử script cài đặt | `cai-dat.sh` chưa chạy trên máy trống | Cài xong và sinh được một model từ đầu |
+| Thử trên macOS và Linux | Mới chạy trên Windows | Có số FPS thật, cập nhật [system-requirements.md](system-requirements.md) |
+| Chạy thử script cài đặt | `setup.sh` chưa chạy trên máy trống | Cài xong và sinh được một model từ đầu |
 
 ## Giai đoạn 2: Chạy mượt trên máy yếu
 
-**Đã xong 28/12/2026**, xem [spec](superpowers/specs/2026-12-26-toi-uu-may-yeu-design.md).
+**Đã xong 28/12/2026**, xem [spec](superpowers/specs/2026-12-26-low-end-performance-design.md).
 
 | Việc | Kết quả |
 |---|---|

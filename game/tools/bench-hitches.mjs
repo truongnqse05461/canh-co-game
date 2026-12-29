@@ -1,11 +1,11 @@
 // Tìm khung khựng từ lúc xuất phát tới hết một vòng, mỗi lần một trình duyệt mới mở.
 // Bấm Space sau 0,7 giây ở màn giới thiệu: trường hợp khó nhất, game có rất ít thời gian chuẩn bị.
 // Kèm thời gian JS của game trong khung đó và tải của cả máy (CPU, GPU) quanh lúc đó, để phân biệt do game hay do máy bận.
-// Dùng: node pipeline/do-khung.mjs [url] [số lần] [ngưỡng ms] [giây tối đa] [garden|night|cả hai]
+// Dùng: node game/tools/bench-hitches.mjs [url] [số lần] [ngưỡng ms] [giây tối đa] [garden|night|cả hai]
 import { createRequire } from 'module';
 import os from 'os';
 import { execFile } from 'child_process';
-const { chromium } = createRequire(new URL('../game/package.json', import.meta.url))(
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
   'playwright-core',
 );
 const [url = 'http://127.0.0.1:5199/?q=2', lan = '3', nguong = '34', toi = '90', duong = ''] =

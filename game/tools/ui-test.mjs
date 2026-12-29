@@ -1,7 +1,7 @@
-// Thử các màn phụ: cách chơi, cài đặt, tạm dừng, đua lại, thoát, màn hình nhỏ. Dùng: node pipeline/thu-giao-dien.mjs [url] [thư mục ảnh]
+// Thử các màn phụ: cách chơi, cài đặt, tạm dừng, đua lại, thoát, màn hình nhỏ. Dùng: node game/tools/ui-test.mjs [url] [thư mục ảnh]
 import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
-const { chromium } = createRequire(new URL('../game/package.json', import.meta.url))(
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
   'playwright-core',
 );
 const [url = 'http://127.0.0.1:5199/', out = 'work/ui'] = process.argv.slice(2);
@@ -31,7 +31,7 @@ await p.click('[data-x]');
 await p.click('#set');
 await w(200);
 await p.fill('#vm', '0.25');
-await shot('cai-dat');
+await shot('settings');
 await p.click('[data-x]');
 kq.am_luong_luu = await p.evaluate(() => localStorage.ccMusic);
 await p.click('[data-m=race]');

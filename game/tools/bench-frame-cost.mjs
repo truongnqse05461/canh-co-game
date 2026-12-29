@@ -1,7 +1,7 @@
 // Đo thời gian GPU và CPU mỗi khung, so nhiều bản hoặc nhiều mức với bản đầu tiên. Chạy lúc GPU rảnh.
-// Dùng: node pipeline/do-chi-phi.mjs [--dpr=1.5] nhãn=url nhãn=url ...   (url có thể kèm tham số, ví dụ http://127.0.0.1:5199/?q=0)
+// Dùng: node game/tools/bench-frame-cost.mjs [--dpr=1.5] nhãn=url nhãn=url ...   (url có thể kèm tham số, ví dụ http://127.0.0.1:5199/?q=0)
 import { createRequire } from 'module';
-const { chromium } = createRequire(new URL('../game/package.json', import.meta.url))(
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
   'playwright-core',
 );
 const a = process.argv.slice(2),

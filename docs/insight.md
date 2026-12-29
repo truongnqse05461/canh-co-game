@@ -1,6 +1,6 @@
 # Rút ra được gì từ việc làm game này
 
-Ghi ngày 25/12/2026. Số liệu thô từng lần gen: [do-dac-gen.csv](do-dac-gen.csv).
+Ghi ngày 25/12/2026. Số liệu thô từng lần gen: [generation-log.csv](generation-log.csv).
 
 ## Những điều quan trọng nhất
 

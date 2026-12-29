@@ -84,7 +84,7 @@ Số đo trước khi sửa: 192 chặng, 2 đường đua, độ khó thường
 - Một lần dùng chiêu cũ lợi thêm trung bình 51 m so với không dùng. Chiêu mới nhắm khoảng 25–60 m; chiêu có tác dụng lên đối thủ thì nằm ở nửa dưới.
 - Thử nhanh cho thấy +32 trong 1,8 s lợi tới 96 m, nên Vượt Vũ Môn đã hạ xuống +24.
 
-Sau khi sửa, đo bằng `node pipeline/can-bang.mjs` trên ba bộ hạt giống (1, 101, 201), gộp 576 chặng:
+Sau khi sửa, đo bằng `node game/tools/balance-sim.mjs` trên ba bộ hạt giống (1, 101, 201), gộp 576 chặng:
 
 | | Lá Sen | Lá Phong | Cá Chép | Cà Rốt | Trăng Khuya | Hạt Dẻ | Thuyền Giấy | Ống Tre |
 |---|---|---|---|---|---|---|---|---|

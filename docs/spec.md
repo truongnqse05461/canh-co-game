@@ -8,7 +8,7 @@ Game đua máy bay arcade chạy trong trình duyệt. Người chơi nhỏ bằ
 
 ```mermaid
 flowchart LR
-  A[assets.py<br/>lời mô tả] --> B[Qwen-Image<br/>ảnh concept, ảnh 2D]
+  A[prompts.py<br/>lời mô tả] --> B[Qwen-Image<br/>ảnh concept, ảnh 2D]
   B --> C[Hunyuan3D<br/>dựng hình]
   C --> D[Xử lý lưới<br/>và tô màu bằng Qwen]
   D -->|nhân vật| E[Blender<br/>gắn xương]
@@ -16,7 +16,7 @@ flowchart LR
   G[ACE-Step, Stable Audio<br/>nhạc, tiếng động] --> H
   B --> H
   D --> H
-  E --> H[xuat.py<br/>đóng gói]
+  E --> H[export_prompts.py<br/>đóng gói]
   F --> H
   H --> I[game/public/assets<br/>+ manifest.json]
   I --> J[Game Three.js]
@@ -26,7 +26,7 @@ flowchart LR
 |---|---|---|
 | Sinh tài nguyên | ComfyUI 0.50.0, Python 3.12, PyTorch 2.14 cu130 | `pipeline/` |
 | Gắn xương | Blender 5.2.6 LTS chạy không cửa sổ | `pipeline/rig.py` |
-| Đóng gói | glTF-Transform, FFmpeg, Pillow | `pipeline/xuat.py` |
+| Đóng gói | glTF-Transform, FFmpeg, Pillow | `pipeline/export_assets.py` |
 | Game | JavaScript, Three.js 0.188, Vite 8 | `game/` |
 
 Nguyên tắc chung:
@@ -134,7 +134,7 @@ Một số món được sinh trước khi các bước xử lý hoàn thiện, 
 | `Wave` | 2,4 giây | Chào khi vừa chọn, rồi chuyển về `Idle` |
 | `Fly` | 1,6 giây | Ngồi lái khi đua |
 
-### 4.2 Đo chỗ gắn trên máy bay (`do_ghe.py`)
+### 4.2 Đo chỗ gắn trên máy bay (`measure_seats.py`)
 
 Script nhìn máy bay từ trên xuống, dựng bản đồ độ cao rồi tìm chỗ lõm nhất làm buồng lái. Kết quả ghi vào `pipeline/meta.json`, đơn vị là tỉ lệ so với cạnh dài nhất, gốc ở tâm máy bay:
 
@@ -146,7 +146,7 @@ Script nhìn máy bay từ trên xuống, dựng bản đồ độ cao rồi tì
 | `prop` | Cỡ cánh quạt, cố định 0,17 |
 | `sua` | Chỉnh tay, được ưu tiên hơn số đo tự động. Hiện chưa món nào cần |
 
-### 4.3 Đóng gói (`xuat.py`)
+### 4.3 Đóng gói (`export_assets.py`)
 
 | Tài nguyên | Xử lý |
 |---|---|
@@ -163,7 +163,7 @@ Kết quả: 22 model, 21 ảnh, 14 file âm thanh, tổng 8,9 MB.
 - Mọi model được đưa về cùng cỡ: đạo cụ cao 1, máy bay có cạnh dài nhất bằng 1 rồi phóng lên 4.
 - Một máy bay gồm thân, cánh quạt ở `nose`, phi công ở `seat` với động tác `Fly`, và khiên bong bóng ẩn sẵn.
 - Cánh quạt là một đĩa mờ vẽ bằng shader, không phải model.
-- Đạo cụ lặp lại (nấm, bụi cây, chậu) được vẽ gộp, chia theo ô 110 đơn vị để bỏ qua ô ngoài khung hình. Mỗi ô dùng bản nhiều mặt khi ở gần, ít mặt khi ở xa; các bản dùng chung đỉnh, danh sách mặt nằm trong `lod.json` (89 KB) do `pipeline/lam-lod.mjs` tạo.
+- Đạo cụ lặp lại (nấm, bụi cây, chậu) được vẽ gộp, chia theo ô 110 đơn vị để bỏ qua ô ngoài khung hình. Mỗi ô dùng bản nhiều mặt khi ở gần, ít mặt khi ở xa; các bản dùng chung đỉnh, danh sách mặt nằm trong `lod.json` (89 KB) do `game/tools/build-lod.mjs` tạo.
 
 ## 5. Game engine
 
@@ -248,7 +248,7 @@ Mỗi đường có 16 hộp quà, 60 sao, 5 vòng gió. Đi ra khỏi hành lan
 - **Bắn:** trúng 6 phát thì đối thủ xoay vòng 1 giây và mất 2 sao.
 - **Sao:** tối đa 10, mỗi sao tăng 0,8% tốc độ và nạp thêm tuyệt chiêu.
 - **Lộn vòng:** né mọi đòn trong 0,62 giây, chờ 1,3 giây mới dùng lại được.
-- **Tuyệt chiêu:** mỗi máy bay một chiêu riêng, nằm trong `game/src/skills.js`. Chi tiết và số đo cân bằng ở [spec tuyệt chiêu](superpowers/specs/2026-12-26-tam-tuyet-chieu-design.md).
+- **Tuyệt chiêu:** mỗi máy bay một chiêu riêng, nằm trong `game/src/skills.js`. Chi tiết và số đo cân bằng ở [spec tuyệt chiêu](superpowers/specs/2026-12-26-eight-skills-design.md).
 
 | Bảo bối | Tác dụng | Tỉ lệ khi dẫn trước | Tỉ lệ khi ở phía sau |
 |---|---|---|---|
@@ -269,12 +269,12 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 | Cách kiểm tra | Nội dung | Kết quả gần nhất |
 |---|---|---|
 | `npm test` | 8 máy hoàn thành 3 vòng ở 2 đường × 2 độ khó; thả tay không kẹt; bay ngược không tính vòng; khiên và lộn vòng chặn đòn; 12 test cho tuyệt chiêu; 11 test cho bộ đồ họa tự động | 30/30 đạt |
-| `choi-thu.mjs` | Tự lái bằng phím thật cả 3 chế độ, chụp ảnh | Không lỗi, 60 FPS |
-| `thu-giao-dien.mjs` | Âm lượng, tạm dừng, đua lại, cửa sổ nhỏ | Đạt |
-| `do-game.mjs` | FPS, GPU, VRAM | 60 FPS ở 1080p, 25% GPU trên RTX 3060 |
-| `do-chi-phi.mjs` | GPU, CPU mỗi khung theo mức đồ họa | Vừa 32%, Thấp 12% GPU so với mức Cao cũ |
-| `do-khung.mjs` | Khung khựng trong một vòng đua | Lần đo cuối 6/6 vòng không có khung nào quá 50 ms; lần trước đó 5/6 |
-| `thu-tu-dong.mjs` | Nút đổi mức, bộ tự động với máy khỏe, card yếu giả, CPU nghẽn | Đạt |
+| `play-test.mjs` | Tự lái bằng phím thật cả 3 chế độ, chụp ảnh | Không lỗi, 60 FPS |
+| `ui-test.mjs` | Âm lượng, tạm dừng, đua lại, cửa sổ nhỏ | Đạt |
+| `bench-overview.mjs` | FPS, GPU, VRAM | 60 FPS ở 1080p, 25% GPU trên RTX 3060 |
+| `bench-frame-cost.mjs` | GPU, CPU mỗi khung theo mức đồ họa | Vừa 32%, Thấp 12% GPU so với mức Cao cũ |
+| `bench-hitches.mjs` | Khung khựng trong một vòng đua | Lần đo cuối 6/6 vòng không có khung nào quá 50 ms; lần trước đó 5/6 |
+| `auto-quality-test.mjs` | Nút đổi mức, bộ tự động với máy khỏe, card yếu giả, CPU nghẽn | Đạt |
 
 Địa chỉ game nhận tham số để thử nhanh, ví dụ `?go=garden&skip&auto&p=0&q=2`: vào thẳng đường đua, bỏ giới thiệu, tự lái, máy bay số 0, chất lượng cao. Thêm `?fps` để hiện FPS.
 
@@ -287,7 +287,7 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 | Chưa có nút cảm ứng, chưa chơi mạng | |
 | Tay cầm có code nhưng chưa thử | |
 | Âm thanh chưa có người nghe duyệt | Mới kiểm tra bằng phổ âm và âm lượng |
-| Script cài đặt chưa chạy trên máy trống | `pipeline/cai-dat.sh` |
+| Script cài đặt chưa chạy trên máy trống | `pipeline/setup.sh` |
 | Qwen-Image 2.1 cấm dùng thương mại | Ảnh và màu của mọi model đều dùng model này |
 | Ít nội dung hơn video mẫu | 2/4 đường đua, 3/8 chế độ, chưa có trùm |
 
@@ -295,6 +295,6 @@ Nhắm một điểm phía trước trên đường, tự tránh vật cản, t�
 
 - [Roadmap](roadmap.md)
 - [Số đo thời gian gen và mức dùng GPU](insight.md)
-- [Tính khả thi và giấy phép](kha-thi.md)
-- [Cấu hình để chơi](cau-hinh.md)
-- [Phân tích video mẫu](phan-tich-video.md)
+- [Tính khả thi và giấy phép](feasibility.md)
+- [Cấu hình để chơi](system-requirements.md)
+- [Phân tích video mẫu](video-analysis.md)

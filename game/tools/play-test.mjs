@@ -1,8 +1,8 @@
 // Chơi thử như người thật: bấm chuột qua các màn, lái bằng phím mũi tên, về đích, xem kết quả.
-// Dùng: node pipeline/choi-thu.mjs [url] [thư mục ảnh] [chế độ race|time|tour] [số vòng]
+// Dùng: node game/tools/play-test.mjs [url] [thư mục ảnh] [chế độ race|time|tour] [số vòng]
 import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
-const { chromium } = createRequire(new URL('../game/package.json', import.meta.url))(
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
   'playwright-core',
 );
 const [url = 'http://127.0.0.1:5199/', out = 'work/play', mode = 'race', laps = '1'] =

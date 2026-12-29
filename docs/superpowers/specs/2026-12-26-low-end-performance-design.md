@@ -59,7 +59,7 @@ Trong màn giới thiệu đường đua, vẽ thử vài khung có đủ đạn
 
 ### 4. Bụi cây và đạo cụ ít mặt hơn
 
-- Script `pipeline/lam-lod.mjs` rút gọn bụi cây, nấm, chậu, bình tưới và ốc sên, xuất **danh sách mặt mới dùng chung đỉnh với model gốc**. Không cần sinh lại model hay ảnh, file thêm rất nhỏ.
+- Script `game/tools/build-lod.mjs` rút gọn bụi cây, nấm, chậu, bình tưới và ốc sên, xuất **danh sách mặt mới dùng chung đỉnh với model gốc**. Không cần sinh lại model hay ảnh, file thêm rất nhỏ.
 - Cảnh đã chia sẵn thành ô 110 m. Mỗi ô chọn bản gần hoặc xa theo khoảng cách tới camera, có khoảng đệm để không nhấp nháy ở ranh giới.
 - Sai lệch hình dáng đo được: bụi 2.100 mặt 0,4%, 840 mặt 1,1%, 350 mặt 2,8%. Nấm và chậu dừng ở khoảng 30% số mặt vì giảm sâu hơn thì lệch 5–8%.
 
@@ -77,7 +77,7 @@ Thêm `?fps` vào địa chỉ để hiện FPS, thời gian khung chậm nhất
 
 ## File dự kiến đổi
 
-`quality.js` (mới: bảng mức và bộ tự động, phần tính toán không dùng Three.js để test được), `world.js`, `post.js`, `main.js`, `pipeline/lam-lod.mjs` và `pipeline/do-chi-phi.mjs` (mới, giữ lại script đo ở trên), `test/`.
+`quality.js` (mới: bảng mức và bộ tự động, phần tính toán không dùng Three.js để test được), `world.js`, `post.js`, `main.js`, `game/tools/build-lod.mjs` và `game/tools/bench-frame-cost.mjs` (mới, giữ lại script đo ở trên), `test/`.
 
 ## Thứ tự làm
 
@@ -99,7 +99,7 @@ Mỗi bước đo trước và sau, commit riêng. Bước nào không nhanh hơ
 4. Từ lúc xuất phát tới hết một vòng không có khung nào quá 50 ms, thử 3 lần với trình duyệt mới mở, trên cả hai đường đua.
 5. Bộ tự động có test: hạ khi trễ, tăng khi khỏe, không dao động qua lại, dừng khi nghẽn CPU, bỏ qua lúc tạm dừng.
 6. 19 test cũ vẫn đạt; luật chơi không đổi.
-7. Cập nhật `spec.md`, `cau-hinh.md`, `roadmap.md` bằng số đo mới.
+7. Cập nhật `spec.md`, `system-requirements.md`, `roadmap.md` bằng số đo mới.
 
 ## Giới hạn
 

@@ -77,7 +77,7 @@ export async function loadAll(onProgress) {
           };
       })
       .catch(() => {
-        /* chưa chạy lam-lod: dùng model gốc */
+        /* chưa chạy build-lod: dùng model gốc */
       }),
   );
   await Promise.all(jobs);
@@ -268,7 +268,7 @@ export function bake(obj) {
   });
   return out;
 }
-// Như bake, kèm các bản ít mặt dùng chung đỉnh (lod.json). Model đã sinh lại mà chưa chạy lam-lod thì bỏ qua.
+// Như bake, kèm các bản ít mặt dùng chung đỉnh (lod.json). Model đã sinh lại mà chưa chạy build-lod thì bỏ qua.
 export function bakeLod(name, obj) {
   const P = bake(obj);
   const d = lods[name];

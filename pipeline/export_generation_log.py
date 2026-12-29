@@ -1,4 +1,4 @@
-"""Gộp nhật ký đo thô work/do-dac.jsonl thành docs/do-dac-gen.csv (mỗi dòng là một lần gen) và in bảng tóm tắt."""
+"""Gộp nhật ký đo thô work/do-dac.jsonl thành docs/generation-log.csv (mỗi dòng là một lần gen) và in bảng tóm tắt."""
 
 import csv, json, re, statistics as st
 from pathlib import Path
@@ -73,7 +73,7 @@ for i, r in enumerate(L):
             chi_tiet=json.dumps(r.get("khac", {})) if lay else "",
         )
     )
-with open(R / "docs/do-dac-gen.csv", "w", encoding="utf-8-sig", newline="") as f:
+with open(R / "docs/generation-log.csv", "w", encoding="utf-8-sig", newline="") as f:
     w = csv.DictWriter(f, rows[0].keys())
     w.writeheader()
     w.writerows(rows)

@@ -1,4 +1,4 @@
-// 8 tuyệt chiêu, mỗi máy bay một mục. Không phụ thuộc đồ họa. Thiết kế: docs/superpowers/specs/2026-12-26-tam-tuyet-chieu-design.md
+// 8 tuyệt chiêu, mỗi máy bay một mục. Không phụ thuộc đồ họa. Thiết kế: docs/superpowers/specs/2026-12-26-eight-skills-design.md
 // t: thời gian (giây), pow: tăng tốc. inv: không trúng đòn. steer: hệ số bẻ lái. ghost: không va chạm máy bay khác.
 // hidden: không bị ngắm. keep: trúng đòn không mất chiêu. escape: dùng được khi đang xoay.
 // start: chạy một lần lúc bấm. tick: chạy mỗi bước khi chiêu còn. ai(sim, r, straight): máy lái có nên dùng lúc này không.

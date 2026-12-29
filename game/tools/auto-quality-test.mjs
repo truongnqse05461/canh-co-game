@@ -1,7 +1,7 @@
 // Thử chế độ đồ họa Tự động và nút đổi mức trong game thật. "Card yếu" được giả bằng cách vẽ mỗi khung nhiều lần.
-// Dùng: node pipeline/thu-tu-dong.mjs [url] [khoe|yeu|dua|nut|cpu]
+// Dùng: node game/tools/auto-quality-test.mjs [url] [khoe|yeu|dua|nut|cpu]
 import { createRequire } from 'module';
-const { chromium } = createRequire(new URL('../game/package.json', import.meta.url))(
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
   'playwright-core',
 );
 const [url = 'http://127.0.0.1:5199/', kieu = 'yeu'] = process.argv.slice(2),

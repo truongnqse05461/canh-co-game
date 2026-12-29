@@ -4,7 +4,7 @@ import shutil, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-import assets as A, graphs as G
+import prompts as A, graphs as G
 from comfy import INP, ROOT, run
 
 arg = [a for a in sys.argv[2:] if not a.startswith("--")]
@@ -42,7 +42,7 @@ def khop(
 ):  # tô có đúng chỗ không: so bóng của lưới xám với bóng của ảnh đã tô ở 5 góc dùng để nướng, kèm độ xám
     import numpy as np
     from PIL import Image
-    from nodes.loang_mau import can_khung
+    from nodes.texture_nodes import can_khung
 
     a, b = (
         np.asarray(

@@ -1,10 +1,10 @@
 // Đo cân bằng 8 máy bay: tỉ lệ thắng, hạng, số lần dùng chiêu, quãng đường một chiêu lợi thêm.
-// Dùng: node pipeline/can-bang.mjs [hạt đầu]. 12 hạt x 2 đường x 8 xe chính = 192 chặng, chia 6 tiến trình.
+// Dùng: node game/tools/balance-sim.mjs [hạt đầu]. 12 hạt x 2 đường x 8 xe chính = 192 chặng, chia 6 tiến trình.
 import { fork } from 'child_process';
 import { fileURLToPath } from 'url';
-import { Track, TRACKS } from '../game/src/track.js';
-import { Sim } from '../game/src/sim.js';
-import { ROSTER } from '../game/src/roster.js';
+import { Track, TRACKS } from '../src/track.js';
+import { Sim } from '../src/sim.js';
+import { ROSTER } from '../src/roster.js';
 const TR = () => Object.fromEntries(Object.keys(TRACKS).map((k) => [k, new Track(TRACKS[k])]));
 if (process.send)
   process.on('message', (seeds) => {

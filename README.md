@@ -6,9 +6,9 @@ Game đua máy bay arcade chạy trên trình duyệt. Bạn nhỏ bằng ngọn
 
 | | |
 |---|---|
-| ![Menu](docs/anh/menu.jpg) | ![Chọn máy bay](docs/anh/chon-may-bay.jpg) |
-| ![Đua ban ngày](docs/anh/dua-ngay.jpg) | ![Đua ban đêm](docs/anh/dua-dem.jpg) |
-| ![Hầm gỗ](docs/anh/ham-go.jpg) | ![Kết quả](docs/anh/ket-qua.jpg) |
+| ![Menu](docs/images/menu.jpg) | ![Chọn máy bay](docs/images/plane-select.jpg) |
+| ![Đua ban ngày](docs/images/race-garden.jpg) | ![Đua ban đêm](docs/images/race-night.jpg) |
+| ![Hầm gỗ](docs/images/log-tunnel.jpg) | ![Kết quả](docs/images/results.jpg) |
 
 ## Chơi
 
@@ -45,7 +45,7 @@ Mở http://127.0.0.1:5199.
 
 Hai cột trên là **ước tính**. Máy đã đo thật là RTX 3060: 60 FPS ở 1080p, dùng khoảng 25% GPU. Đồ họa mặc định là **Tự động**: máy đuối thì game tự giảm. Thêm `?fps` vào cuối địa chỉ để xem FPS trên máy bạn.
 
-Game chạy trong trình duyệt nên dùng được trên Windows, macOS và Linux, nhưng mới thử thật trên Windows. Cần bàn phím (tay cầm có hỗ trợ nhưng chưa thử); điện thoại chưa chơi được. Số đo và lưu ý từng hệ điều hành: [docs/cau-hinh.md](docs/cau-hinh.md).
+Game chạy trong trình duyệt nên dùng được trên Windows, macOS và Linux, nhưng mới thử thật trên Windows. Cần bàn phím (tay cầm có hỗ trợ nhưng chưa thử); điện thoại chưa chơi được. Số đo và lưu ý từng hệ điều hành: [docs/system-requirements.md](docs/system-requirements.md).
 
 ## Có gì trong game
 
@@ -82,9 +82,9 @@ Video gốc cho thấy game chạy trong tab trình duyệt ở địa chỉ má
 
 ## Tạo lại tài nguyên
 
-Cần card NVIDIA 12 GB VRAM, 32 GB RAM. Chi tiết và số đo ở [docs/kha-thi.md](docs/kha-thi.md). Model, ComfyUI và Blender nằm trong `models/` và `.tools/`, không đưa vào git.
+Cần card NVIDIA 12 GB VRAM, 32 GB RAM. Chi tiết và số đo ở [docs/feasibility.md](docs/feasibility.md). Model, ComfyUI và Blender nằm trong `models/` và `.tools/`, không đưa vào git.
 
-Máy mới thì chạy `bash pipeline/cai-dat.sh` trước (tải khoảng 40 GB). Script này gom lại các bước tôi đã làm tay, chưa chạy thử trọn vẹn trên máy trống.
+Máy mới thì chạy `bash pipeline/setup.sh` trước (tải khoảng 40 GB). Script này gom lại các bước tôi đã làm tay, chưa chạy thử trọn vẹn trên máy trống.
 
 ```
 .venv130/Scripts/python pipeline/gen.py concept    # ảnh concept
@@ -92,22 +92,22 @@ Máy mới thì chạy `bash pipeline/cai-dat.sh` trước (tải khoảng 40 GB
 .venv130/Scripts/python pipeline/gen.py model      # ảnh -> model 3D có màu
 .venv130/Scripts/python pipeline/gen.py music
 .venv130/Scripts/python pipeline/gen.py sfx
-bash pipeline/gan-xuong.sh                         # gắn xương, đo chỗ ngồi, đóng gói vào game
+bash pipeline/rig-all.sh                         # gắn xương, đo chỗ ngồi, đóng gói vào game
 ```
 
-Muốn làm lại một món, thêm tên và `--lai`, ví dụ `gen.py model plane_fox --lai --seed 5`. Lời mô tả của từng món nằm trong `pipeline/assets.py`.
+Muốn làm lại một món, thêm tên và `--lai`, ví dụ `gen.py model plane_fox --lai --seed 5`. Lời mô tả của từng món nằm trong `pipeline/prompts.py`.
 
 ## Kiểm tra
 
 ```
 cd game && npm test && npm run build
-node pipeline/choi-thu.mjs http://127.0.0.1:5199/ work/play race 3    # tự lái bằng phím thật, chụp ảnh
-node pipeline/thu-giao-dien.mjs                                       # cài đặt, tạm dừng, màn nhỏ
-node pipeline/do-game.mjs                                             # FPS, GPU, VRAM
-node pipeline/do-chi-phi.mjs Cao=http://127.0.0.1:5199/?q=2 Thấp=http://127.0.0.1:5199/?q=0   # GPU, CPU mỗi khung
-node pipeline/do-khung.mjs                                            # tìm khung khựng
-node pipeline/thu-tu-dong.mjs http://127.0.0.1:5199/ dua              # chế độ đồ họa Tự động
-node pipeline/lam-lod.mjs                                             # chạy lại sau khi sinh lại bụi cây, đạo cụ
+node game/tools/play-test.mjs http://127.0.0.1:5199/ work/play race 3    # tự lái bằng phím thật, chụp ảnh
+node game/tools/ui-test.mjs                                       # cài đặt, tạm dừng, màn nhỏ
+node game/tools/bench-overview.mjs                                             # FPS, GPU, VRAM
+node game/tools/bench-frame-cost.mjs Cao=http://127.0.0.1:5199/?q=2 Thấp=http://127.0.0.1:5199/?q=0   # GPU, CPU mỗi khung
+node game/tools/bench-hitches.mjs                                            # tìm khung khựng
+node game/tools/auto-quality-test.mjs http://127.0.0.1:5199/ dua              # chế độ đồ họa Tự động
+node game/tools/build-lod.mjs                                             # chạy lại sau khi sinh lại bụi cây, đạo cụ
 ```
 
 ## Giấy phép cần nhớ
@@ -119,6 +119,6 @@ node pipeline/lam-lod.mjs                                             # chạy l
 - [Spec: từ sinh model đến gắn model và game engine](docs/spec.md)
 - [Roadmap: việc cần cải thiện và techstack](docs/roadmap.md)
 - [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)
-- [Cấu hình để chơi, theo từng hệ điều hành](docs/cau-hinh.md)
-- [Phân tích video](docs/phan-tich-video.md)
-- [Tính khả thi và số đo trên máy này](docs/kha-thi.md)
+- [Cấu hình để chơi, theo từng hệ điều hành](docs/system-requirements.md)
+- [Phân tích video](docs/video-analysis.md)
+- [Tính khả thi và số đo trên máy này](docs/feasibility.md)

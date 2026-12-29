@@ -66,4 +66,4 @@ Phép thử này chỉ làm chậm CPU, card vẫn là RTX 3060. Vì vậy card 
 | Việc | Cần gì | Hệ điều hành |
 |---|---|---|
 | Chạy server game | Node.js 20.19 trở lên, hoặc từ 22.12 | Windows, macOS, Linux (mới thử trên Windows) |
-| Sinh lại ảnh, model 3D, nhạc bằng AI | Card NVIDIA 12 GB VRAM, 32 GB RAM, xem [kha-thi.md](kha-thi.md) | Script viết cho Windows. Linux phải sửa đường dẫn, Mac cần cách cài khác |
+| Sinh lại ảnh, model 3D, nhạc bằng AI | Card NVIDIA 12 GB VRAM, 32 GB RAM, xem [feasibility.md](feasibility.md) | Script viết cho Windows. Linux phải sửa đường dẫn, Mac cần cách cài khác |

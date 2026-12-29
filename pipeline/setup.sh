@@ -6,7 +6,7 @@ set -e; cd "$(dirname "$0")/.."; H=https://huggingface.co; mkdir -p .tools work/
 export UV_CACHE_DIR="$PWD/.cache/uv" UV_PYTHON_INSTALL_DIR="$PWD/.tools/python"
 [ -d .venv130 ] || uv venv --python 3.12 .venv130
 uv pip install --python .venv130 torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu130   # bản cu128 chậm hơn gần 4 lần
-uv pip install --python .venv130 -r pipeline/yeu-cau.txt trimesh huggingface_hub psutil
+uv pip install --python .venv130 -r pipeline/requirements.txt trimesh huggingface_hub psutil
 d() { [ -f "models/$1" ] || { curl -fL --retry 5 -C - --create-dirs -o "models/$1.tam" "$H/$2" && mv "models/$1.tam" "models/$1"; }; }
 Q=Comfy-Org/Qwen-Image-2.1/resolve/main
 d diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors $Q/diffusion_models/qwen_image_2.1_turbo_int8_convrot.safetensors

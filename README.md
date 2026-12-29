@@ -119,6 +119,7 @@ node game/tools/build-lod.mjs                                             # ch�
 - [Quy ước code](docs/code-convention.md)
 - [Spec: từ sinh model đến gắn model và game engine](docs/spec.md)
 - [Roadmap: việc cần cải thiện và techstack](docs/roadmap.md)
+- [Đánh giá: chuyển model sang PlayCanvas](docs/playcanvas-evaluation.md)
 - [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)
 - [Cấu hình để chơi, theo từng hệ điều hành](docs/system-requirements.md)
 - [Phân tích video](docs/video-analysis.md)

@@ -141,3 +141,5 @@ export class GameAudio {
     engine.filter.frequency.setTargetAtTime(500 + speed * 12 + boost * 700, t, 0.1);
   }
 }
+
+export const audio = new GameAudio();

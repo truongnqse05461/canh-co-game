@@ -1,8 +1,8 @@
 """Danh sách tài nguyên của game Cánh Cỏ. Nhân vật và máy bay là thiết kế riêng, không lấy từ game mẫu."""
 
 STYLE = "Stylized 3D animated movie toy render, smooth rounded chunky shapes, glossy painted surfaces, vivid saturated colors, soft even studio light, plain pure white background, no text, no shadow on the ground"
-PL = "Three-quarter front view from slightly above of a single small chubby toy propeller airplane, whole object centered and fully visible, thick short wings, open empty round cockpit hole on top of the fuselage, no pilot, no people, no propeller blades, no landing gear"
-PI = "Full body front view of one cute chibi {} pilot character standing in a perfect symmetrical T-pose, arms stretched straight out horizontally to both sides, legs slightly apart, big head, short body, friendly smile, looking at the camera, {}, whole body centered and fully visible"
+PLANE_PROMPT = "Three-quarter front view from slightly above of a single small chubby toy propeller airplane, whole object centered and fully visible, thick short wings, open empty round cockpit hole on top of the fuselage, no pilot, no people, no propeller blades, no landing gear"
+PILOT_PROMPT = "Full body front view of one cute chibi {} pilot character standing in a perfect symmetrical T-pose, arms stretched straight out horizontally to both sides, legs slightly apart, big head, short body, friendly smile, looking at the camera, {}, whole body centered and fully visible"
 PLANES = {
     "frog": "airplane shaped like a lotus pod: body wrapped in fresh green lily pad leaves with light veins, wings are two round green lily pads, small pink lotus flower on the tail, cream belly",
     "fox": "airplane shaped like an autumn maple leaf: orange-red maple leaf wings with golden veins, slim warm orange wooden body with cream stripe, bushy leaf shaped tail",
@@ -38,6 +38,7 @@ PILOTS = {
     ),
     "panda": ("black and white panda", "wearing a teal kung fu style jacket and red scarf"),
 }
+# tên: (mô tả, số mặt của lưới)
 PROPS = {
     "mushroom": (
         "a cluster of three red toadstool mushrooms with cream spots, one tall in the middle and two short, thick cream stems, tiny grass tuft at the base",
@@ -64,9 +65,10 @@ PROPS = {
         4000,
     ),
 }
-RGBA = "This is an RGBA image with transparency. {} The image has alpha channel and the background is transparent."
-ICON = "A single glossy 3D cartoon game item icon: {}, thick dark brown outline, vivid colors, centered."
-IMAGES = {  # tên: (prompt, rộng, cao)
+RGBA_PROMPT = "This is an RGBA image with transparency. {} The image has alpha channel and the background is transparent."
+ICON_PROMPT = "A single glossy 3D cartoon game item icon: {}, thick dark brown outline, vivid colors, centered."
+# tên: (mô tả, rộng, cao)
+IMAGES = {
     "title": (
         "Cinematic key art for a cheerful children's flying race game. Low camera inside a giant sunny garden, tall grass blades framing the sides, a huge red toadstool on the right and daisies. In the center a green frog pilot with goggles flies a chubby airplane made of lily pads toward the viewer; behind on the left a fox pilot in an orange maple leaf airplane, on the right a grey cat pilot in a red and white koi carp airplane. Blue sky, fluffy clouds, dandelion seeds, warm sunlight, 3D animated movie quality, empty calm grass area at the bottom, no text",
         1536,
@@ -83,59 +85,99 @@ IMAGES = {  # tên: (prompt, rộng, cao)
         768,
     ),
     "cloud1": (
-        RGBA.format(
+        RGBA_PROMPT.format(
             "One big fluffy white cumulus cloud with a flat bottom, stylized soft painted 3D animation look, light blue shading."
         ),
         1024,
         640,
     ),
     "cloud2": (
-        RGBA.format(
+        RGBA_PROMPT.format(
             "One wide low fluffy white cloud with three rounded puffs, stylized soft painted 3D animation look, light blue shading."
         ),
         1024,
         512,
     ),
     "cloud3": (
-        RGBA.format(
+        RGBA_PROMPT.format(
             "One tall towering fluffy white cumulus cloud, stylized soft painted 3D animation look, light blue shading."
         ),
         768,
         768,
     ),
     "item_honey": (
-        RGBA.format(
-            ICON.format("a round honey jar overflowing with golden honey and a wooden dipper")
+        RGBA_PROMPT.format(
+            ICON_PROMPT.format(
+                "a round honey jar overflowing with golden honey and a wooden dipper"
+            )
         ),
         512,
         512,
     ),
     "item_chestnut": (
-        RGBA.format(ICON.format("three shiny brown chestnuts with small rocket flames")),
+        RGBA_PROMPT.format(
+            ICON_PROMPT.format("three shiny brown chestnuts with small rocket flames")
+        ),
         512,
         512,
     ),
     "item_bubble": (
-        RGBA.format(
-            ICON.format("a big shiny rainbow soap bubble with a small shield emblem inside")
+        RGBA_PROMPT.format(
+            ICON_PROMPT.format("a big shiny rainbow soap bubble with a small shield emblem inside")
         ),
         512,
         512,
     ),
     "item_pollen": (
-        RGBA.format(ICON.format("a yellow flower bomb puffing golden pollen dust")),
+        RGBA_PROMPT.format(ICON_PROMPT.format("a yellow flower bomb puffing golden pollen dust")),
         512,
         512,
     ),
     "item_wind": (
-        RGBA.format(ICON.format("a mint green swirling whirlwind tornado with small leaves")),
+        RGBA_PROMPT.format(
+            ICON_PROMPT.format("a mint green swirling whirlwind tornado with small leaves")
+        ),
         512,
         512,
     ),
-    "item_star": (RGBA.format(ICON.format("a golden winner trophy cup with a star")), 512, 512),
+    "item_star": (
+        RGBA_PROMPT.format(ICON_PROMPT.format("a golden winner trophy cup with a star")),
+        512,
+        512,
+    ),
     "bark": (
         "Seamless tileable texture of stylized hand painted brown tree bark, vertical ridges, warm brown, flat even lighting, no shadows, top-down texture, fills the entire frame",
         1024,
         1024,
     ),
+}
+# tên: (mô tả, giây, nhịp mỗi phút, giọng)
+MUSIC = {
+    "menu": (
+        "cheerful whimsical children's game menu music, ukulele, glockenspiel, pizzicato strings, light hand percussion, warm sunny garden morning, playful, instrumental, loopable",
+        60,
+        104,
+        "C major",
+    ),
+    "race": (
+        "energetic upbeat arcade kart racing game music, funky slap bass, bright brass stabs, fast drums, marimba, whistling hook, joyful playful adventure, instrumental, loopable, high quality mix",
+        100,
+        160,
+        "D major",
+    ),
+}
+# tên: (mô tả, giây)
+SOUNDS = {
+    "star": ("bright magical coin pickup chime, short single sparkle", 1),
+    "box": ("cartoon gift box pop open with sparkles, short", 1.2),
+    "fire": ("tiny toy cannon pop, single short pew shot", 0.6),
+    "boost": ("cartoon rocket boost whoosh, airy powerful swoosh", 1.8),
+    "hit": ("cartoon comedic impact bonk with spring boing", 1.4),
+    "bonk": ("soft wooden thud, single hit", 0.6),
+    "pop": ("soap bubble pop, single short", 0.5),
+    "ring": ("magical rising chime whoosh through a hoop", 1.4),
+    "roll": ("quick airplane barrel roll whoosh swish", 0.9),
+    "skill": ("epic cartoon power up charge and release, sparkling", 2.2),
+    "win": ("short cheerful victory fanfare brass with crowd cheer", 4),
+    "lap": ("short triumphant bell ding ding", 1.2),
 }

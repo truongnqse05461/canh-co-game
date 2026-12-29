@@ -1,212 +1,323 @@
-"""Blender: gắn khung xương 11 xương cho nhân vật T-pose và tạo 3 animation (Idle, Wave, Fly).
-Chạy: blender -b --factory-startup -P pipeline/rig.py -- vào.glb ra.glb"""
+"""Blender: gắn khung 11 xương cho nhân vật T-pose và tạo 3 chuyển động (Idle, Wave, Fly).
 
-import bmesh, bpy, sys, math
+Chạy: blender -b --factory-startup -P pipeline/rig.py -- vào.glb ra.glb
+Nhân vật được đưa về chiều cao 1, chân ở z = 0, mặt nhìn theo -Y.
+"""
+
+import math
+import sys
+from dataclasses import dataclass
+
+import bmesh
+import bpy
 from mathutils import Matrix, Quaternion, Vector
 
-src, dst = sys.argv[sys.argv.index("--") + 1 :][:2]
-bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=src)
-ms = [o for o in bpy.data.objects if o.type == "MESH"]
-bpy.context.view_layer.objects.active = ms[0]
-for o in ms:
-    o.select_set(True)
-if len(ms) > 1:
-    bpy.ops.object.join()
-ob = bpy.context.view_layer.objects.active
-ob.parent = None
-for o in list(bpy.data.objects):
-    if o != ob:
-        bpy.data.objects.remove(o)
-bpy.ops.object.select_all(action="DESELECT")
-ob.select_set(True)
-bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
-bm = bmesh.new()
-bm.from_mesh(ob.data)
-bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-zs = [v.co.z for v in bm.verts]
-z0, H = min(zs), max(zs) - min(zs)
-cx = sum(v.co.x for v in bm.verts) / len(bm.verts)
-r = lambda v: abs(v.co.x - cx) / H
-if (
-    max(r(v) for v in bm.verts if v.co.z < z0 + 0.15 * H) > 0.42
-):  # Hunyuan3D đôi khi thêm một tấm nền dưới chân: cắt bỏ rồi giữ khối lớn nhất
-    up = [v for v in bm.verts if z0 + 0.3 * H < v.co.z < z0 + 0.45 * H]
-    cy = sum(v.co.y for v in up) / len(up)
-    bad = [v for v in bm.verts if v.co.z < z0 + 0.3 * H and max(r(v), abs(v.co.y - cy) / H) > 0.21]
-    zc = sorted(v.co.z for v in bad if max(r(v), abs(v.co.y - cy) / H) < 0.27)
-    zc = zc[int(len(zc) * 0.85)] + 0.018 * H
-    bmesh.ops.delete(bm, geom=list({*bad, *(v for v in bm.verts if v.co.z < zc)}), context="VERTS")
-    left, best = set(bm.verts), []
-    while left:
-        st = [left.pop()]
-        c = []
-        while st:
-            v = st.pop()
-            c.append(v)
-            for e in v.link_edges:
-                w = e.other_vert(v)
-                if w in left:
-                    left.remove(w)
-                    st.append(w)
-        best = max(best, c, key=len)
-    keep = set(best)
-    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v not in keep], context="VERTS")
-    print("CAT NEN", len(bad), "đỉnh, mức", round((zc - z0) / H, 3))
-bm.to_mesh(ob.data)
-bm.free()  # hàn đỉnh bị tách theo UV
-co = [v.co.copy() for v in ob.data.vertices]
-lo = Vector([min(c[i] for c in co) for i in range(3)])
-hi = Vector([max(c[i] for c in co) for i in range(3)])
-k = 1 / (hi.z - lo.z)
-ob.data.transform(
-    Matrix.Scale(k, 4) @ Matrix.Translation((-(lo.x + hi.x) / 2, -(lo.y + hi.y) / 2, -lo.z))
-)
-co = [v.co.copy() for v in ob.data.vertices]
-W = max(abs(c.x) for c in co)
-tip = [c for c in co if abs(c.x) > W * 0.88]
-az = sum(c.z for c in tip) / len(tip)
-ay = sum(c.y for c in tip) / len(tip)
-# Bề rộng thân đo ngay dưới cánh tay, để đặt khớp vai và hông
-body = [abs(c.x) for c in co if az - 0.2 < c.z < az - 0.1] or [W * 0.4]
-tw = min(sorted(body)[int(len(body) * 0.9)], W * 0.6)
-hip = max(0.12, az * 0.45)
-print("DO", dict(rong=round(W, 3), tay=round(az, 3), than=round(tw, 3), hong=round(hip, 3)))
-arm = bpy.data.objects.new("Rig", bpy.data.armatures.new("Rig"))
-bpy.context.collection.objects.link(arm)
-bpy.context.view_layer.objects.active = arm
-bpy.ops.object.mode_set(mode="EDIT")
-E = arm.data.edit_bones
-
-
-def bone(n, a, b, p=None):
-    e = E.new(n)
-    e.head, e.tail = a, b
-    e.parent = E.get(p) if p else None
-
-
-bone("Hips", (0, 0, hip), (0, 0, hip + (az - hip) * 0.45))
-bone("Chest", (0, 0, hip + (az - hip) * 0.45), (0, 0, az + 0.03), "Hips")
-bone("Head", (0, 0, az + 0.05), (0, 0, 0.97), "Chest")
-for s, x in (("L", 1), ("R", -1)):
-    sh, el = tw * 0.8, tw * 0.8 + (W - tw * 0.8) * 0.5
-    bone("Arm" + s, (x * sh, ay, az), (x * el, ay, az), "Chest")
-    bone("Fore" + s, (x * el, ay, az), (x * W * 0.97, ay, az), "Arm" + s)
-    bone("Leg" + s, (x * tw * 0.5, 0, hip), (x * tw * 0.5, 0, hip * 0.5), "Hips")
-    bone("Foot" + s, (x * tw * 0.5, 0, hip * 0.5), (x * tw * 0.5, 0, 0.02), "Leg" + s)
-bpy.ops.object.mode_set(mode="OBJECT")
-bpy.ops.object.select_all(action="DESELECT")
-ob.select_set(True)
-arm.select_set(True)
-bpy.context.view_layer.objects.active = arm
-bpy.ops.object.parent_set(type="ARMATURE_AUTO")
-un = sum(1 for v in ob.data.vertices if sum(g.weight for g in v.groups) < 0.5)
-how = "bone heat"
-if (
-    un > len(co) * 0.01
-):  # bone heat thất bại (lưới hở): tự tính trọng số theo khoảng cách tới đoạn xương
-    how = "khoảng cách"
-    ob.vertex_groups.clear()
-    B = [(b.name, b.head_local.copy(), b.tail_local.copy()) for b in arm.data.bones]
-    G = {n: ob.vertex_groups.new(name=n) for n, _, _ in B}
-    for v in ob.data.vertices:
-        w = []
-        for n, a, b in B:
-            d = b - a
-            t = max(0, min(1, (v.co - a).dot(d) / d.length_squared))
-            q = (v.co - a - d * t).length
-            if (
-                n[:3] in ("Arm", "For")
-                and abs(v.co.x) < tw * 0.75
-                or n == "Head"
-                and v.co.z < az + 0.02
-                or n[:3] in ("Leg", "Foo")
-                and v.co.z > hip * 1.15
-            ):
-                q += 1
-            if n != "Head" and v.co.z > az + 0.14 and abs(v.co.x) < W * 0.8:
-                q += 1
-            w.append((1 / (q + 0.012) ** 5, n))
-        w = sorted(w, reverse=True)[:4]
-        s = sum(x for x, _ in w)
-        for x, n in w:
-            G[n].add([v.index], x / s, "REPLACE")
-print("SKIN", how, "đỉnh chưa gán:", un, "/", len(co))
-arm.animation_data_create()
 FPS = 24
-bpy.context.scene.render.fps = FPS
-Y, X, Z = Vector((0, 1, 0)), Vector((1, 0, 0)), Vector((0, 0, 1))
-R = lambda ax, d: Quaternion(ax, math.radians(d))
+AXIS_X = Vector((1, 0, 0))
+AXIS_Y = Vector((0, 1, 0))
+AXIS_Z = Vector((0, 0, 1))
 
 
-def act(name, sec, f):
-    a = bpy.data.actions.new(name)
-    arm.animation_data.action = a
-    nf = int(sec * FPS)
-    for i in range(0, nf + 1, 2):
-        P = f(i / nf)
-        for pb in arm.pose.bones:
-            pb.rotation_mode = "QUATERNION"
-            B = pb.bone.matrix_local.to_quaternion()
-            pb.rotation_quaternion = B.inverted() @ P.get(pb.name, Quaternion()) @ B
-            pb.keyframe_insert("rotation_quaternion", frame=i)
-        h = arm.pose.bones["Hips"]
-        h.location = (0, P.get("up", 0), 0)
-        h.keyframe_insert("location", frame=i)
-    t = arm.animation_data.nla_tracks.new()
-    t.name = name
-    t.strips.new(name, 0, a)
-    arm.animation_data.action = None
+@dataclass
+class Body:
+    """Các số đo cơ thể để đặt khớp, theo chiều cao 1."""
+
+    reach: float
+    arm_z: float
+    arm_y: float
+    torso: float
+    hip: float
 
 
-sn = lambda t, k=1, p=0: math.sin(math.tau * (t * k + p))
-act(
-    "Idle",
-    3,
-    lambda t: {
-        "up": 0.008 * sn(t),
-        "Chest": R(X, 2 * sn(t)),
-        "Head": R(Z, 7 * sn(t, 1, 0.2)) @ R(Y, 3 * sn(t)),
-        "ArmL": R(Y, 58 + 4 * sn(t)),
-        "ArmR": R(Y, -58 - 4 * sn(t)),
-        "ForeL": R(Y, 14),
-        "ForeR": R(Y, -14),
-    },
-)
-act(
-    "Wave",
-    2.4,
-    lambda t: {
-        "up": 0.02 * abs(sn(t, 2)),
-        "Head": R(Y, -7 + 4 * sn(t, 2)),
-        "Chest": R(Y, -3),
-        "ArmL": R(Y, 56),
-        "ForeL": R(Y, 14),
-        "ArmR": R(Y, 38 + 8 * sn(t, 1)),
-        "ForeR": R(Y, 26 + 28 * sn(t, 3)),
-    },
-)
-act(
-    "Fly",
-    1.6,
-    lambda t: {
-        "up": 0.006 * sn(t, 2),
-        "Chest": R(X, 5 + 2 * sn(t)),
-        "Head": R(X, -4) @ R(Z, 5 * sn(t)),
-        "ArmL": R(Z, -58) @ R(Y, 22 + 2 * sn(t)),
-        "ForeL": R(Z, -24),
-        "ArmR": R(Z, 58) @ R(Y, -22 + 2 * sn(t)),
-        "ForeR": R(Z, 24),
-        "LegL": R(X, -78),
-        "LegR": R(X, -78),
-    },
-)
-bpy.ops.export_scene.gltf(
-    filepath=dst,
-    export_format="GLB",
-    export_animations=True,
-    export_animation_mode="NLA_TRACKS",
-    export_image_format="WEBP",
-    export_image_quality=88,
-)
-print("RA", dst, len(ob.data.polygons), "mặt")
+def import_mesh(path):
+    """Nhập GLB, gộp thành một lưới, bỏ mọi thứ khác."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=path)
+    meshes = [item for item in bpy.data.objects if item.type == "MESH"]
+    bpy.context.view_layer.objects.active = meshes[0]
+    for item in meshes:
+        item.select_set(True)
+    if len(meshes) > 1:
+        bpy.ops.object.join()
+    character = bpy.context.view_layer.objects.active
+    character.parent = None
+    for item in list(bpy.data.objects):
+        if item != character:
+            bpy.data.objects.remove(item)
+    bpy.ops.object.select_all(action="DESELECT")
+    character.select_set(True)
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    return character
+
+
+def largest_part(mesh):
+    """Khối đỉnh nối liền lớn nhất."""
+    remaining = set(mesh.verts)
+    best = []
+    while remaining:
+        stack = [remaining.pop()]
+        part = []
+        while stack:
+            vertex = stack.pop()
+            part.append(vertex)
+            for edge in vertex.link_edges:
+                neighbor = edge.other_vert(vertex)
+                if neighbor in remaining:
+                    remaining.remove(neighbor)
+                    stack.append(neighbor)
+        best = max(best, part, key=len)
+    return set(best)
+
+
+def remove_base_plate(mesh):
+    """Hunyuan3D đôi khi thêm một tấm nền dưới chân: cắt bỏ rồi giữ khối lớn nhất."""
+    heights = [vertex.co.z for vertex in mesh.verts]
+    floor = min(heights)
+    height = max(heights) - floor
+    center_x = sum(vertex.co.x for vertex in mesh.verts) / len(mesh.verts)
+
+    def side_distance(vertex):
+        return abs(vertex.co.x - center_x) / height
+
+    feet = [vertex for vertex in mesh.verts if vertex.co.z < floor + 0.15 * height]
+    if max(side_distance(vertex) for vertex in feet) <= 0.42:
+        return
+    belly = [
+        vertex
+        for vertex in mesh.verts
+        if floor + 0.3 * height < vertex.co.z < floor + 0.45 * height
+    ]
+    center_y = sum(vertex.co.y for vertex in belly) / len(belly)
+
+    def distance(vertex):
+        return max(side_distance(vertex), abs(vertex.co.y - center_y) / height)
+
+    lower = [vertex for vertex in mesh.verts if vertex.co.z < floor + 0.3 * height]
+    plate = [vertex for vertex in lower if distance(vertex) > 0.21]
+    inner_heights = sorted(vertex.co.z for vertex in plate if distance(vertex) < 0.27)
+    cut_z = inner_heights[int(len(inner_heights) * 0.85)] + 0.018 * height
+    below = [vertex for vertex in mesh.verts if vertex.co.z < cut_z]
+    bmesh.ops.delete(mesh, geom=list({*plate, *below}), context="VERTS")
+    kept = largest_part(mesh)
+    dropped = [vertex for vertex in mesh.verts if vertex not in kept]
+    bmesh.ops.delete(mesh, geom=dropped, context="VERTS")
+    print("CẮT NỀN", len(plate), "đỉnh, mức", round((cut_z - floor) / height, 3))
+
+
+def clean_mesh(character):
+    """Hàn đỉnh bị tách theo UV, cắt tấm nền, đưa về chiều cao 1."""
+    mesh = bmesh.new()
+    mesh.from_mesh(character.data)
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts, dist=1e-5)
+    remove_base_plate(mesh)
+    mesh.to_mesh(character.data)
+    mesh.free()
+    points = [vertex.co.copy() for vertex in character.data.vertices]
+    low = Vector([min(point[i] for point in points) for i in range(3)])
+    high = Vector([max(point[i] for point in points) for i in range(3)])
+    to_origin = Matrix.Translation((-(low.x + high.x) / 2, -(low.y + high.y) / 2, -low.z))
+    character.data.transform(Matrix.Scale(1 / (high.z - low.z), 4) @ to_origin)
+
+
+def measure_body(character):
+    points = [vertex.co.copy() for vertex in character.data.vertices]
+    reach = max(abs(point.x) for point in points)
+    hands = [point for point in points if abs(point.x) > reach * 0.88]
+    arm_z = sum(point.z for point in hands) / len(hands)
+    arm_y = sum(point.y for point in hands) / len(hands)
+    # Bề rộng thân đo ngay dưới cánh tay, để đặt khớp vai và hông
+    sides = [abs(point.x) for point in points if arm_z - 0.2 < point.z < arm_z - 0.1]
+    sides = sorted(sides or [reach * 0.4])
+    torso = min(sides[int(len(sides) * 0.9)], reach * 0.6)
+    body = Body(reach, arm_z, arm_y, torso, hip=max(0.12, arm_z * 0.45))
+    print(
+        f"ĐO sải tay {body.reach:.3f}, vai cao {body.arm_z:.3f},",
+        f"thân rộng {body.torso:.3f}, hông cao {body.hip:.3f}",
+    )
+    return body
+
+
+def create_armature(body):
+    armature = bpy.data.objects.new("Rig", bpy.data.armatures.new("Rig"))
+    bpy.context.collection.objects.link(armature)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.mode_set(mode="EDIT")
+    bones = armature.data.edit_bones
+
+    def add_bone(name, head, tail, parent=None):
+        bone = bones.new(name)
+        bone.head, bone.tail = head, tail
+        bone.parent = bones.get(parent) if parent else None
+
+    hip, arm_y, arm_z = body.hip, body.arm_y, body.arm_z
+    waist = hip + (arm_z - hip) * 0.45
+    shoulder = body.torso * 0.8
+    elbow = shoulder + (body.reach - shoulder) * 0.5
+    leg = body.torso * 0.5
+    add_bone("Hips", (0, 0, hip), (0, 0, waist))
+    add_bone("Chest", (0, 0, waist), (0, 0, arm_z + 0.03), "Hips")
+    add_bone("Head", (0, 0, arm_z + 0.05), (0, 0, 0.97), "Chest")
+    for side, sign in (("L", 1), ("R", -1)):
+        shoulder_point = (sign * shoulder, arm_y, arm_z)
+        elbow_point = (sign * elbow, arm_y, arm_z)
+        hand_point = (sign * body.reach * 0.97, arm_y, arm_z)
+        add_bone("Arm" + side, shoulder_point, elbow_point, "Chest")
+        add_bone("Fore" + side, elbow_point, hand_point, "Arm" + side)
+        knee_point = (sign * leg, 0, hip * 0.5)
+        add_bone("Leg" + side, (sign * leg, 0, hip), knee_point, "Hips")
+        add_bone("Foot" + side, knee_point, (sign * leg, 0, 0.02), "Leg" + side)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return armature
+
+
+def distance_to_bone(point, head, tail):
+    along = tail - head
+    fraction = max(0, min(1, (point - head).dot(along) / along.length_squared))
+    return (point - head - along * fraction).length
+
+
+def is_out_of_reach(name, point, body):
+    """Xương không được kéo phần cơ thể không thuộc về nó."""
+    side = abs(point.x)
+    if name.startswith(("Arm", "Fore")) and side < body.torso * 0.75:
+        return True
+    if name == "Head":
+        return point.z < body.arm_z + 0.02
+    return name.startswith(("Leg", "Foot")) and point.z > body.hip * 1.15
+
+
+def assign_weights_by_distance(character, armature, body):
+    """Tự tính trọng số theo khoảng cách tới đoạn xương, giữ 4 xương gần nhất mỗi đỉnh."""
+    character.vertex_groups.clear()
+    bones = [
+        (bone.name, bone.head_local.copy(), bone.tail_local.copy()) for bone in armature.data.bones
+    ]
+    groups = {name: character.vertex_groups.new(name=name) for name, _, _ in bones}
+    for vertex in character.data.vertices:
+        point = vertex.co
+        is_head_area = point.z > body.arm_z + 0.14 and abs(point.x) < body.reach * 0.8
+        weights = []
+        for name, head, tail in bones:
+            distance = distance_to_bone(point, head, tail)
+            if is_out_of_reach(name, point, body):
+                distance += 1
+            if name != "Head" and is_head_area:
+                distance += 1
+            weights.append((1 / (distance + 0.012) ** 5, name))
+        strongest = sorted(weights, reverse=True)[:4]
+        total = sum(weight for weight, _ in strongest)
+        for weight, name in strongest:
+            groups[name].add([vertex.index], weight / total, "REPLACE")
+
+
+def bind_skin(character, armature, body):
+    bpy.ops.object.select_all(action="DESELECT")
+    character.select_set(True)
+    armature.select_set(True)
+    bpy.context.view_layer.objects.active = armature
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    vertices = character.data.vertices
+    unbound = sum(1 for vertex in vertices if sum(group.weight for group in vertex.groups) < 0.5)
+    method = "bone heat"
+    # Lưới hở làm bone heat thất bại
+    if unbound > len(vertices) * 0.01:
+        method = "khoảng cách"
+        assign_weights_by_distance(character, armature, body)
+    print("GẮN DA", method, "đỉnh chưa gán:", unbound, "/", len(vertices))
+
+
+def turn(axis, degrees):
+    return Quaternion(axis, math.radians(degrees))
+
+
+def wave(time, cycles=1, phase=0):
+    return math.sin(math.tau * (time * cycles + phase))
+
+
+# Mỗi hàm nhận thời gian từ 0 đến 1, trả về góc xoay từng xương và độ nhún "up"
+def pose_idle(time):
+    sway = wave(time)
+    return {
+        "up": 0.008 * sway,
+        "Chest": turn(AXIS_X, 2 * sway),
+        "Head": turn(AXIS_Z, 7 * wave(time, 1, 0.2)) @ turn(AXIS_Y, 3 * sway),
+        "ArmL": turn(AXIS_Y, 58 + 4 * sway),
+        "ArmR": turn(AXIS_Y, -58 - 4 * sway),
+        "ForeL": turn(AXIS_Y, 14),
+        "ForeR": turn(AXIS_Y, -14),
+    }
+
+
+def pose_wave(time):
+    return {
+        "up": 0.02 * abs(wave(time, 2)),
+        "Head": turn(AXIS_Y, -7 + 4 * wave(time, 2)),
+        "Chest": turn(AXIS_Y, -3),
+        "ArmL": turn(AXIS_Y, 56),
+        "ForeL": turn(AXIS_Y, 14),
+        "ArmR": turn(AXIS_Y, 38 + 8 * wave(time)),
+        "ForeR": turn(AXIS_Y, 26 + 28 * wave(time, 3)),
+    }
+
+
+def pose_fly(time):
+    sway = wave(time)
+    return {
+        "up": 0.006 * wave(time, 2),
+        "Chest": turn(AXIS_X, 5 + 2 * sway),
+        "Head": turn(AXIS_X, -4) @ turn(AXIS_Z, 5 * sway),
+        "ArmL": turn(AXIS_Z, -58) @ turn(AXIS_Y, 22 + 2 * sway),
+        "ForeL": turn(AXIS_Z, -24),
+        "ArmR": turn(AXIS_Z, 58) @ turn(AXIS_Y, -22 + 2 * sway),
+        "ForeR": turn(AXIS_Z, 24),
+        "LegL": turn(AXIS_X, -78),
+        "LegR": turn(AXIS_X, -78),
+    }
+
+
+def add_animation(armature, name, seconds, make_pose):
+    action = bpy.data.actions.new(name)
+    armature.animation_data.action = action
+    frame_count = int(seconds * FPS)
+    for frame in range(0, frame_count + 1, 2):
+        pose = make_pose(frame / frame_count)
+        for bone in armature.pose.bones:
+            bone.rotation_mode = "QUATERNION"
+            # Góc xoay cho theo trục của nhân vật, đổi sang trục riêng của xương
+            rest = bone.bone.matrix_local.to_quaternion()
+            rotation = pose.get(bone.name, Quaternion())
+            bone.rotation_quaternion = rest.inverted() @ rotation @ rest
+            bone.keyframe_insert("rotation_quaternion", frame=frame)
+        hips = armature.pose.bones["Hips"]
+        hips.location = (0, pose["up"], 0)
+        hips.keyframe_insert("location", frame=frame)
+    track = armature.animation_data.nla_tracks.new()
+    track.name = name
+    track.strips.new(name, 0, action)
+    armature.animation_data.action = None
+
+
+def main():
+    source, target = sys.argv[sys.argv.index("--") + 1 :][:2]
+    character = import_mesh(source)
+    clean_mesh(character)
+    body = measure_body(character)
+    armature = create_armature(body)
+    bind_skin(character, armature, body)
+    armature.animation_data_create()
+    bpy.context.scene.render.fps = FPS
+    add_animation(armature, "Idle", 3, pose_idle)
+    add_animation(armature, "Wave", 2.4, pose_wave)
+    add_animation(armature, "Fly", 1.6, pose_fly)
+    bpy.ops.export_scene.gltf(
+        filepath=target,
+        export_format="GLB",
+        export_animations=True,
+        export_animation_mode="NLA_TRACKS",
+        export_image_format="WEBP",
+        export_image_quality=88,
+    )
+    print("XONG", target, len(character.data.polygons), "mặt")
+
+
+main()

@@ -1,98 +1,117 @@
-"""Các graph ComfyUI: Qwen-Image 2.1 Turbo, Hunyuan3D 2.1 + tô màu bằng Qwen, ACE-Step 1.5, Stable Audio."""
+"""Các graph ComfyUI: Qwen-Image 2.1 Turbo, Hunyuan3D 2.1 + tô màu bằng Qwen, ACE-Step 1.5, Stable Audio.
 
-SIG = "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"  # lịch 8 bước của bản Turbo
+Mỗi graph là dict {tên node: node}. Nối node bằng [tên node, số thứ tự đầu ra].
+"""
+
+# Lịch 8 bước của bản Turbo
+TURBO_SIGMAS = "1.0, 0.978453, 0.95418, 0.926626, 0.89508, 0.845148, 0.704534, 0.414568, 0"
+# Cỡ ô của một góc nhìn khi dựng hình và khi nướng texture
+VIEW_SIZE = 768
+VIEW_COUNT = 6
+# Góc nhìn từ dưới lên chỉ để Qwen tô đủ 6 ô khác nhau, khi nướng thì bỏ vì hay sai
+BAKED_VIEW_COUNT = 5
 
 
-def n(t, **k):
-    return {"class_type": t, "inputs": k}
+def node(class_type, **inputs):
+    return {"class_type": class_type, "inputs": inputs}
 
 
-def _qwen(g, prompt, w, h, seed, refs=(), res=1024, p="q"):
-    g[p + "u"] = n(
+def add_qwen(graph, prompt, width, height, seed, references=(), resolution=1024):
+    """Thêm các node sinh ảnh bằng Qwen, trả về đầu ra ảnh."""
+    graph["qwen_unet"] = node(
         "UNETLoader",
         unet_name="qwen_image_2.1_turbo_int8_convrot.safetensors",
         weight_dtype="default",
     )
-    g[p + "c"] = n(
+    graph["qwen_clip"] = node(
         "CLIPLoader", clip_name="qwen3vl_8b_w4a8.safetensors", type="qwen_image", device="default"
     )
-    g[p + "v"] = n("VAELoader", vae_name="qwen_image_2.1_vae_bf16.safetensors")
-    ref = {f"images.image_{i + 1}": r for i, r in enumerate(refs)}
-    if refs:
-        ref["vae"] = [p + "v", 0]
-    g[p + "t"] = n(
+    graph["qwen_vae"] = node("VAELoader", vae_name="qwen_image_2.1_vae_bf16.safetensors")
+    reference_inputs = {f"images.image_{i + 1}": image for i, image in enumerate(references)}
+    if references:
+        reference_inputs["vae"] = ["qwen_vae", 0]
+    graph["qwen_text"] = node(
         "TextEncodeQwenImage21",
-        clip=[p + "c", 0],
+        clip=["qwen_clip", 0],
         prompt=prompt,
         negative_prompt="",
-        resolution=res,
-        **ref,
+        resolution=resolution,
+        **reference_inputs,
     )
-    g[p + "k"] = n("QwenImage21Cache", model=[p + "u", 0], device="auto", dtype="default")
-    g[p + "l"] = n("EmptyLatentImage", width=w, height=h, batch_size=1)
-    g[p + "g"] = n(
-        "CFGGuider", model=[p + "k", 0], positive=[p + "t", 0], negative=[p + "t", 1], cfg=1.0
+    graph["qwen_cache"] = node(
+        "QwenImage21Cache", model=["qwen_unet", 0], device="auto", dtype="default"
     )
-    g[p + "s"] = n("ManualSigmas", sigmas=SIG)
-    g[p + "e"] = n("KSamplerSelect", sampler_name="euler")
-    g[p + "n"] = n("RandomNoise", noise_seed=seed)
-    g[p + "x"] = n(
+    graph["qwen_latent"] = node("EmptyLatentImage", width=width, height=height, batch_size=1)
+    graph["qwen_guider"] = node(
+        "CFGGuider",
+        model=["qwen_cache", 0],
+        positive=["qwen_text", 0],
+        negative=["qwen_text", 1],
+        cfg=1.0,
+    )
+    graph["qwen_sigmas"] = node("ManualSigmas", sigmas=TURBO_SIGMAS)
+    graph["qwen_euler"] = node("KSamplerSelect", sampler_name="euler")
+    graph["qwen_noise"] = node("RandomNoise", noise_seed=seed)
+    graph["qwen_sampler"] = node(
         "SamplerCustomAdvanced",
-        noise=[p + "n", 0],
-        guider=[p + "g", 0],
-        sampler=[p + "e", 0],
-        sigmas=[p + "s", 0],
-        latent_image=[p + "t", 2] if refs else [p + "l", 0],
+        noise=["qwen_noise", 0],
+        guider=["qwen_guider", 0],
+        sampler=["qwen_euler", 0],
+        sigmas=["qwen_sigmas", 0],
+        latent_image=["qwen_text", 2] if references else ["qwen_latent", 0],
     )
-    g[p + "d"] = n("VAEDecode", samples=[p + "x", 0], vae=[p + "v", 0])
-    return [p + "d", 0]
+    graph["qwen_decode"] = node("VAEDecode", samples=["qwen_sampler", 0], vae=["qwen_vae", 0])
+    return ["qwen_decode", 0]
 
 
-def image(prompt, name, w=1024, h=1024, seed=1, refs=()):
-    g, r = {}, []
-    for i, f in enumerate(refs):
-        g[f"r{i}"] = n("LoadImage", image=f)
-        r.append([f"r{i}", 0])
-    g["save"] = n(
-        "SaveImage", images=_qwen(g, prompt, w, h, seed, r), filename_prefix="img/" + name
+def image(prompt, name, width=1024, height=1024, seed=1):
+    graph = {}
+    output = add_qwen(graph, prompt, width, height, seed)
+    graph["save"] = node("SaveImage", images=output, filename_prefix="img/" + name)
+    return graph
+
+
+def add_shape(graph, image_file, seed, steps, octree):
+    """Dựng khối 3D từ ảnh mẫu, trả về lưới."""
+    graph["concept"] = node("LoadImage", image=image_file)
+    graph["shape_model"] = node(
+        "ImageOnlyCheckpointLoader", ckpt_name="hunyuan_3d_v2.1.safetensors"
     )
-    return g
-
-
-def shape(img, faces=16000, seed=1, steps=30, octree=256, xoay=False):
-    g = {
-        "i": n("LoadImage", image=img),
-        "c": n("ImageOnlyCheckpointLoader", ckpt_name="hunyuan_3d_v2.1.safetensors"),
-        "a": n("ModelSamplingAuraFlow", model=["c", 0], shift=1.0),
-        "v": n("CLIPVisionEncode", clip_vision=["c", 1], image=["i", 0], crop="center"),
-        "h": n("Hunyuan3Dv2Conditioning", clip_vision_output=["v", 0]),
-        "l": n("EmptyLatentHunyuan3Dv2", resolution=4096, batch_size=1),
-        "k": n(
-            "KSampler",
-            model=["a", 0],
-            positive=["h", 0],
-            negative=["h", 1],
-            latent_image=["l", 0],
-            seed=seed,
-            steps=steps,
-            cfg=5.0,
-            sampler_name="euler",
-            scheduler="normal",
-            denoise=1.0,
-        ),
-        "d": n(
-            "VAEDecodeHunyuan3D",
-            samples=["k", 0],
-            vae=["c", 2],
-            num_chunks=40000,
-            octree_resolution=octree,
-        ),
-        "m": n("VoxelToMesh", voxel=["d", 0], algorithm="surface net", threshold=0.6),
-    }
-    # dựng lại thành một khối kín: lưới gốc hay có vỏ kép, làm UV vỡ thành hàng chục nghìn mảnh
-    g["rm"] = n(
+    graph["shape_sampling"] = node("ModelSamplingAuraFlow", model=["shape_model", 0], shift=1.0)
+    graph["shape_vision"] = node(
+        "CLIPVisionEncode", clip_vision=["shape_model", 1], image=["concept", 0], crop="center"
+    )
+    graph["shape_condition"] = node(
+        "Hunyuan3Dv2Conditioning", clip_vision_output=["shape_vision", 0]
+    )
+    graph["shape_latent"] = node("EmptyLatentHunyuan3Dv2", resolution=4096, batch_size=1)
+    graph["shape_sampler"] = node(
+        "KSampler",
+        model=["shape_sampling", 0],
+        positive=["shape_condition", 0],
+        negative=["shape_condition", 1],
+        latent_image=["shape_latent", 0],
+        seed=seed,
+        steps=steps,
+        cfg=5.0,
+        sampler_name="euler",
+        scheduler="normal",
+        denoise=1.0,
+    )
+    graph["shape_voxel"] = node(
+        "VAEDecodeHunyuan3D",
+        samples=["shape_sampler", 0],
+        vae=["shape_model", 2],
+        num_chunks=40000,
+        octree_resolution=octree,
+    )
+    graph["raw_mesh"] = node(
+        "VoxelToMesh", voxel=["shape_voxel", 0], algorithm="surface net", threshold=0.6
+    )
+    # Dựng lại thành một khối kín: lưới gốc hay có vỏ kép, làm UV vỡ thành hàng chục nghìn mảnh
+    graph["solid_mesh"] = node(
         "RemeshMesh",
-        mesh=["m", 0],
+        mesh=["raw_mesh", 0],
         resolution=octree,
         sign_mode="solid",
         **{"sign_mode.fill": 20.0, "sign_mode.qef": False},
@@ -103,130 +122,178 @@ def shape(img, faces=16000, seed=1, steps=30, octree=256, xoay=False):
         drop_small_components=0.01,
         precluster_max_verts=20000000,
     )
-    if xoay:
-        g["xc"] = n("XoayChuan", mesh=["rm", 0])
-    g["dec"] = n(
-        "DecimateMesh",
-        mesh=["xc" if xoay else "rm", 0],
-        target_face_count=faces,
-        placement_mode="midpoint",
+    return ["solid_mesh", 0]
+
+
+def add_unwrap(graph, mesh, faces):
+    """Giảm số mặt, trải UV, làm mượt pháp tuyến."""
+    graph["reduced_mesh"] = node(
+        "DecimateMesh", mesh=mesh, target_face_count=faces, placement_mode="midpoint"
     )
-    g["uv"] = n(
+    graph["unwrapped_mesh"] = node(
         "UnwrapMesh",
-        mesh=["dec", 0],
+        mesh=["reduced_mesh", 0],
         segmenter="pec",
         resolution=1024,
         padding=2,
         weld_distance=0.0,
     )
-    g["uw"] = g["uv"]
-    g["uv"] = n("MeshSmoothNormals", mesh=["uw", 0], crease_angle=50.0)
-    g["cam"] = n(
+    graph["mesh"] = node("MeshSmoothNormals", mesh=["unwrapped_mesh", 0], crease_angle=50.0)
+    return ["mesh", 0]
+
+
+def orbit_camera(mesh, poles):
+    return node(
         "CreateCameraOrbit",
-        camera_info=["uv", 0],
+        camera_info=mesh,
         count=4,
         yaw=360.0,
         pitch=0.0,
-        poles="top",
+        poles=poles,
         start_yaw=0.0,
         start_pitch=12.0,
     )
-    g["cam6"] = n(
-        "CreateCameraOrbit",
-        camera_info=["uv", 0],
-        count=4,
-        yaw=360.0,
-        pitch=0.0,
-        poles="top and bottom",
-        start_yaw=0.0,
-        start_pitch=12.0,
-    )
-    g["r"] = n(
-        "RenderMesh",
-        mesh=["uv", 0],
-        mode="solid",
-        width=768,
-        height=768,
-        background="#ffffff",
-        camera_info=["cam6", 0],
-    )
-    return g
 
 
-def grid(
-    g, src, p="g"
-):  # 6 góc nhìn thành lưới 3x2 (góc dưới chỉ để Qwen tô đủ 6 ô khác nhau, khi nướng texture thì bỏ vì hay sai)
-    for i in range(6):
-        g[f"{p}{i}"] = n("ImageFromBatch", image=src, batch_index=i, length=1)
-    st = lambda a, b, d: n(
-        "ImageStitch",
-        image1=a,
-        image2=b,
-        direction=d,
-        match_image_size=True,
-        spacing_width=0,
-        spacing_color="white",
+def add_view_sheet(graph, views):
+    """Ghép 6 góc nhìn thành lưới 3x2."""
+
+    def stitch(first, second, direction):
+        return node(
+            "ImageStitch",
+            image1=first,
+            image2=second,
+            direction=direction,
+            match_image_size=True,
+            spacing_width=0,
+            spacing_color="white",
+        )
+
+    for i in range(VIEW_COUNT):
+        graph[f"view_{i}"] = node("ImageFromBatch", image=views, batch_index=i, length=1)
+    for row, first in (("top", 0), ("bottom", 3)):
+        graph[f"{row}_pair"] = stitch([f"view_{first}", 0], [f"view_{first + 1}", 0], "right")
+        graph[f"{row}_row"] = stitch([f"{row}_pair", 0], [f"view_{first + 2}", 0], "right")
+    graph["sheet"] = stitch(["top_row", 0], ["bottom_row", 0], "down")
+    return ["sheet", 0]
+
+
+def paint_prompt(name, description):
+    front = {"plane": "nose", "pilot": "face"}.get(name.split("_")[0])
+    facing = f" with the {front} pointing to the bottom edge of the picture" if front else ""
+    return (
+        "Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: "
+        "top row straight front, left side, straight back; "
+        f"bottom row right side, seen from above{facing}, seen from below{facing}. "
+        f"Image 2 is the concept art of the same object: {description}. "
+        "Paint the clay model in all six views with the exact colors, materials and painted "
+        "details of image 2. Keep every silhouette, pose, position, scale and the grid layout "
+        "of image 1 pixel-identical. "
+        "All six views must be fully colored, no grey clay may remain anywhere. "
+        "Colors must be consistent between views. "
+        "Flat even studio lighting, no cast shadows, plain white background."
     )
-    for r in (0, 3):
-        g[f"{p}h{r}"] = st([f"{p}{r}", 0], [f"{p}{r + 1}", 0], "right")
-        g[f"{p}H{r}"] = st([f"{p}h{r}", 0], [f"{p}{r + 2}", 0], "right")
-    g[p + "G"] = st([p + "H0", 0], [p + "H3", 0], "down")
-    return [p + "G", 0]
+
+
+def add_painted_views(graph, painted):
+    """Cắt ảnh đã tô thành từng góc nhìn, kéo màu ra ngoài viền."""
+    graph["upscaled"] = node(
+        "ImageScale",
+        image=painted,
+        upscale_method="lanczos",
+        width=VIEW_SIZE * 3,
+        height=VIEW_SIZE * 2,
+        crop="disabled",
+    )
+    for i in range(BAKED_VIEW_COUNT):
+        graph[f"painted_{i}"] = node(
+            "ImageCrop",
+            image=["upscaled", 0],
+            width=VIEW_SIZE,
+            height=VIEW_SIZE,
+            x=VIEW_SIZE * (i % 3),
+            y=VIEW_SIZE * (i // 3),
+        )
+    batch = ["painted_0", 0]
+    for i in range(1, BAKED_VIEW_COUNT):
+        graph[f"batch_{i}"] = node("ImageBatch", image1=batch, image2=[f"painted_{i}", 0])
+        batch = [f"batch_{i}", 0]
+    graph["baked_renders"] = node(
+        "ImageFromBatch", image=["render", 0], batch_index=0, length=BAKED_VIEW_COUNT
+    )
+    graph["color_bleed"] = node(
+        "ColorBleed", image=batch, mesh_render=["baked_renders", 0], edge_shrink=4
+    )
+    return ["color_bleed", 0]
 
 
 def model3d(
-    img, name, desc, faces=16000, seed=1, steps=30, tex=1024, son=0
-):  # son: hạt giống riêng cho bước tô màu
-    g = shape(img, faces, seed, steps, xoay=name.startswith("plane_"))
-    mat = {"plane": "nose", "pilot": "face"}.get(name.split("_")[0])
-    huong = f" with the {mat} pointing to the bottom edge of the picture" if mat else ""
-    G = grid(g, ["r", 0])
-    g["sg"] = n("SaveImage", images=G, filename_prefix="grid/" + name)
-    pr = (
-        f"Image 1 is a sheet with six views of one untextured grey clay 3D model in a 3x2 grid: top row straight front, left side, straight back; bottom row right side, seen from above{huong}, seen from below{huong}. Image 2 is the concept art of the same object: {desc}. "
-        "Paint the clay model in all six views with the exact colors, materials and painted details of image 2. Keep every silhouette, pose, position, scale and the grid layout of image 1 pixel-identical. "
-        "All six views must be fully colored, no grey clay may remain anywhere. Colors must be consistent between views. Flat even studio lighting, no cast shadows, plain white background."
+    image_file,
+    name,
+    description,
+    faces=16000,
+    seed=1,
+    steps=30,
+    texture_size=1024,
+    octree=256,
+    paint_seed=0,
+):
+    """Ảnh mẫu thành model có màu. paint_seed: hạt giống riêng cho bước tô màu."""
+    graph = {}
+    mesh = add_shape(graph, image_file, seed, steps, octree)
+    if name.startswith("plane_"):
+        graph["aligned_mesh"] = node("AlignForward", mesh=mesh)
+        mesh = ["aligned_mesh", 0]
+    mesh = add_unwrap(graph, mesh, faces)
+    graph["bake_camera"] = orbit_camera(mesh, "top")
+    graph["render_camera"] = orbit_camera(mesh, "top and bottom")
+    graph["render"] = node(
+        "RenderMesh",
+        mesh=mesh,
+        mode="solid",
+        width=VIEW_SIZE,
+        height=VIEW_SIZE,
+        background="#ffffff",
+        camera_info=["render_camera", 0],
     )
-    o = _qwen(g, pr, 1536, 1024, seed + 7 + son, [G, ["i", 0]], res=1254)
-    g["st"] = n("SaveImage", images=o, filename_prefix="grid/" + name + "_mau")
-    g["up"] = n(
-        "ImageScale", image=o, upscale_method="lanczos", width=2304, height=1536, crop="disabled"
+    sheet = add_view_sheet(graph, ["render", 0])
+    graph["save_sheet"] = node("SaveImage", images=sheet, filename_prefix="grid/" + name)
+    painted = add_qwen(
+        graph,
+        paint_prompt(name, description),
+        1536,
+        1024,
+        seed + 7 + paint_seed,
+        [sheet, ["concept", 0]],
+        resolution=1254,
     )
-    for i in range(5):
-        g[f"p{i}"] = n(
-            "ImageCrop", image=["up", 0], width=768, height=768, x=768 * (i % 3), y=768 * (i // 3)
-        )
-    prev = ["p0", 0]
-    for i in range(1, 5):
-        g[f"b{i}"] = n("ImageBatch", image1=prev, image2=[f"p{i}", 0])
-        prev = [f"b{i}", 0]
-    g["r5"] = n("ImageFromBatch", image=["r", 0], batch_index=0, length=5)
-    g["lm"] = n("LoangMau", anh=prev, dat_set=["r5", 0], co_vien=4)
-    g["bake"] = n(
+    # gen.py tìm ảnh đã tô qua đuôi _color
+    graph["save_painted"] = node("SaveImage", images=painted, filename_prefix=f"grid/{name}_color")
+    graph["texture"] = node(
         "BakeTextureFromViews",
-        mesh=["uv", 0],
-        images=["lm", 0],
-        camera_info=["cam", 0],
-        resolution=tex,
+        mesh=mesh,
+        images=add_painted_views(graph, painted),
+        camera_info=["bake_camera", 0],
+        resolution=texture_size,
         blend_exponent=5.0,
         fill_unseen=True,
     )
-    g["app"] = n("ApplyTextureToMesh", mesh=["uv", 0], base_color=["bake", 0])
-    g["save"] = n("SaveGLB", mesh=["app", 0], filename_prefix="glb/" + name)
-    return g
+    graph["textured_mesh"] = node("ApplyTextureToMesh", mesh=mesh, base_color=["texture", 0])
+    graph["save"] = node("SaveGLB", mesh=["textured_mesh", 0], filename_prefix="glb/" + name)
+    return graph
 
 
-def music(tags, name, sec=90, bpm=120, key="C major", seed=1):
+def music(tags, name, seconds=90, bpm=120, key="C major", seed=1):
     return {
-        "c": n("CheckpointLoaderSimple", ckpt_name="ace_step_1.5_turbo_aio.safetensors"),
-        "t": n(
+        "model": node("CheckpointLoaderSimple", ckpt_name="ace_step_1.5_turbo_aio.safetensors"),
+        "text": node(
             "TextEncodeAceStepAudio1.5",
-            clip=["c", 1],
+            clip=["model", 1],
             tags=tags,
             lyrics="[Instrumental]",
             seed=seed,
             bpm=bpm,
-            duration=float(sec),
+            duration=float(seconds),
             timesignature="4",
             language="en",
             keyscale=key,
@@ -237,15 +304,15 @@ def music(tags, name, sec=90, bpm=120, key="C major", seed=1):
             top_k=0,
             min_p=0.0,
         ),
-        "a": n("ModelSamplingAuraFlow", model=["c", 0], shift=3.0),
-        "z": n("ConditioningZeroOut", conditioning=["t", 0]),
-        "l": n("EmptyAceStep1.5LatentAudio", seconds=float(sec), batch_size=1),
-        "k": n(
+        "sampling": node("ModelSamplingAuraFlow", model=["model", 0], shift=3.0),
+        "negative": node("ConditioningZeroOut", conditioning=["text", 0]),
+        "latent": node("EmptyAceStep1.5LatentAudio", seconds=float(seconds), batch_size=1),
+        "sampler": node(
             "KSampler",
-            model=["a", 0],
-            positive=["t", 0],
-            negative=["z", 0],
-            latent_image=["l", 0],
+            model=["sampling", 0],
+            positive=["text", 0],
+            negative=["negative", 0],
+            latent_image=["latent", 0],
             seed=seed,
             steps=8,
             cfg=1.0,
@@ -253,33 +320,35 @@ def music(tags, name, sec=90, bpm=120, key="C major", seed=1):
             scheduler="simple",
             denoise=1.0,
         ),
-        "d": n("VAEDecodeAudio", samples=["k", 0], vae=["c", 2]),
-        "s": n("SaveAudio", audio=["d", 0], filename_prefix="audio/" + name),
+        "decode": node("VAEDecodeAudio", samples=["sampler", 0], vae=["model", 2]),
+        "save": node("SaveAudio", audio=["decode", 0], filename_prefix="audio/" + name),
     }
 
 
-def sfx(prompt, name, sec=2.0, seed=1):
+def sfx(prompt, name, seconds=2.0, seed=1):
     return {
-        "c": n("CheckpointLoaderSimple", ckpt_name="stable-audio-open-1.0.safetensors"),
-        "e": n(
+        "model": node("CheckpointLoaderSimple", ckpt_name="stable-audio-open-1.0.safetensors"),
+        "clip": node(
             "CLIPLoader", clip_name="t5-base.safetensors", type="stable_audio", device="default"
         ),
-        "p": n("CLIPTextEncode", clip=["e", 0], text=prompt),
-        "q": n("CLIPTextEncode", clip=["e", 0], text="music, speech, noise, low quality"),
-        "t": n(
-            "ConditioningStableAudio",
-            positive=["p", 0],
-            negative=["q", 0],
-            seconds_start=0.0,
-            seconds_total=float(sec),
+        "positive": node("CLIPTextEncode", clip=["clip", 0], text=prompt),
+        "negative": node(
+            "CLIPTextEncode", clip=["clip", 0], text="music, speech, noise, low quality"
         ),
-        "l": n("EmptyLatentAudio", seconds=max(6.0, float(sec)), batch_size=1),
-        "k": n(
+        "condition": node(
+            "ConditioningStableAudio",
+            positive=["positive", 0],
+            negative=["negative", 0],
+            seconds_start=0.0,
+            seconds_total=float(seconds),
+        ),
+        "latent": node("EmptyLatentAudio", seconds=max(6.0, float(seconds)), batch_size=1),
+        "sampler": node(
             "KSampler",
-            model=["c", 0],
-            positive=["t", 0],
-            negative=["t", 1],
-            latent_image=["l", 0],
+            model=["model", 0],
+            positive=["condition", 0],
+            negative=["condition", 1],
+            latent_image=["latent", 0],
             seed=seed,
             steps=50,
             cfg=5.0,
@@ -287,6 +356,6 @@ def sfx(prompt, name, sec=2.0, seed=1):
             scheduler="exponential",
             denoise=1.0,
         ),
-        "d": n("VAEDecodeAudio", samples=["k", 0], vae=["c", 2]),
-        "s": n("SaveAudio", audio=["d", 0], filename_prefix="audio/" + name),
+        "decode": node("VAEDecodeAudio", samples=["sampler", 0], vae=["model", 2]),
+        "save": node("SaveAudio", audio=["decode", 0], filename_prefix="audio/" + name),
     }

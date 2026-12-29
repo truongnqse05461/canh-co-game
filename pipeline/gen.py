@@ -1,156 +1,212 @@
-"""Chạy: python pipeline/gen.py concept|image|model|music|sfx [tên...]   (bỏ qua file đã có, thêm --lai để làm lại, --seed N, --son N chỉ đổi hạt giống tô màu)"""
+"""Sinh tài nguyên bằng AI: ảnh mẫu, ảnh game, model 3D, nhạc, tiếng động.
 
-import shutil, sys
-from pathlib import Path
+Chạy: python pipeline/gen.py concept|image|model|music|sfx [tên...] [--redo] [--seed N] [--paint-seed N]
+File đã có thì bỏ qua, thêm --redo để làm lại.
+"""
 
-sys.path.insert(0, str(Path(__file__).parent))
-import prompts as A, graphs as G
-from comfy import INP, ROOT, run
+import argparse
+import shutil
 
-arg = [a for a in sys.argv[2:] if not a.startswith("--")]
-redo = "--lai" in sys.argv
-seed = int(sys.argv[sys.argv.index("--seed") + 1]) if "--seed" in sys.argv else 1
-if "--seed" in sys.argv:
-    arg.remove(str(seed))
-son0 = 0
-if "--son" in sys.argv:
-    son0 = int(sys.argv[sys.argv.index("--son") + 1])
-    arg.remove(str(son0))  # tô màu lại với hạt giống khác, giữ nguyên hình
-kind = sys.argv[1]
-C, M, I, S = (ROOT / "work" / d for d in ("concept", "glb", "img", "audio"))
-for d in (C, M, I, S, INP):
-    d.mkdir(parents=True, exist_ok=True)
-CON = {
-    **{f"plane_{k}": f"{A.PL}. The design: {v}. {A.STYLE}" for k, v in A.PLANES.items()},
-    **{f"pilot_{k}": f"{A.PI.format(*v)}. {A.STYLE}" for k, v in A.PILOTS.items()},
+import numpy as np
+from PIL import Image
+
+import graphs
+import prompts
+from comfy import INPUT_DIR, ROOT, run
+from nodes.texture_nodes import fit_to_mesh
+
+CONCEPT_DIR = ROOT / "work/concept"
+MODEL_DIR = ROOT / "work/glb"
+IMAGE_DIR = ROOT / "work/img"
+AUDIO_DIR = ROOT / "work/audio"
+
+# Dưới mức này coi như màu lệch khỏi lưới, phải tô lại
+MIN_MATCH = 0.72
+REPAINT_LIMIT = 2
+# Số góc nhìn dùng để nướng texture, và cỡ mỗi ô khi so khớp
+BAKED_VIEWS = 5
+CELL = 512
+
+CONCEPTS = {
     **{
-        k: f"Three-quarter front view of a single object: {v[0]}, whole object centered and fully visible. {A.STYLE}"
-        for k, v in A.PROPS.items()
+        f"plane_{name}": f"{prompts.PLANE_PROMPT}. The design: {design}. {prompts.STYLE}"
+        for name, design in prompts.PLANES.items()
+    },
+    **{
+        f"pilot_{name}": f"{prompts.PILOT_PROMPT.format(*details)}. {prompts.STYLE}"
+        for name, details in prompts.PILOTS.items()
+    },
+    **{
+        name: f"Three-quarter front view of a single object: {description}, "
+        f"whole object centered and fully visible. {prompts.STYLE}"
+        for name, (description, _) in prompts.PROPS.items()
     },
 }
 
 
-def todo(names, d, ext):
-    return [x for x in (arg or names) if x in names and (redo or not (d / f"{x}.{ext}").exists())]
-
-
-fail = 0
-
-
-def khop(
-    files,
-):  # tô có đúng chỗ không: so bóng của lưới xám với bóng của ảnh đã tô ở 5 góc dùng để nướng, kèm độ xám
-    import numpy as np
-    from PIL import Image
-    from nodes.texture_nodes import can_khung
-
-    a, b = (
-        np.asarray(
-            Image.open([f for f in files if ("_mau_" in f.name) == k and f.suffix == ".png"][-1])
-            .convert("RGB")
-            .resize((1536, 1024))
-        ).astype(int)
-        for k in (False, True)
+def parse_args():
+    parser = argparse.ArgumentParser(description="Sinh tài nguyên bằng AI")
+    parser.add_argument("kind", choices=GENERATORS)
+    parser.add_argument("names", nargs="*", help="chỉ làm các món này, bỏ trống là làm hết")
+    parser.add_argument("--redo", action="store_true", help="làm lại dù đã có file")
+    parser.add_argument("--seed", type=int, default=1, help="hạt giống")
+    parser.add_argument(
+        "--paint-seed", type=int, default=0, help="chỉ đổi hạt giống tô màu, giữ nguyên hình"
     )
-    r = []
-    for i in range(5):
-        x, y = (
-            z[512 * (i // 3) : 512 * (i // 3) + 512, 512 * (i % 3) : 512 * (i % 3) + 512]
-            for z in (a, b)
-        )
-        y, t = can_khung(y / 255.0, x / 255.0)
-        r.append((t, float((np.ptp(y, 2)[x.min(2) < 250] < 0.055).mean())))
-    g0 = min(g for _, g in r)
+    return parser.parse_args()
+
+
+def pending(args, names, folder, extension, prefix=""):
+    """Các món cần làm: được yêu cầu, có trong danh sách và chưa có file."""
     return [
-        round(t * (1 - max(0, g - g0 - 0.35)), 2) for t, g in r
-    ]  # một góc xám hơn hẳn góc khác = quên tô
+        name
+        for name in (args.names or names)
+        if name in names and (args.redo or not (folder / f"{prefix}{name}.{extension}").exists())
+    ]
 
 
-def job(
-    name, graph, out, pick, thu=None
-):  # thu(k): graph tô lại với hạt giống khác khi màu lệch khỏi lưới
-    global fail
-    try:
-        fs = run(graph, name)
-        if thu:
-            best = (min(khop(fs)), fs)
-            print("  khớp", khop(fs), flush=True)
-            for k in (1, 2):
-                if best[0] >= 0.72:
-                    break
-                fs = run(thu(k * 100), name + f" (tô lại {k})")
-                print("  khớp", khop(fs), flush=True)
-                best = max(best, (min(khop(fs)), fs), key=lambda t: t[0])
-            fs = best[1]
-        shutil.copy([f for f in fs if pick in str(f).replace("\\", "/")][-1], out)
-    except Exception as e:
-        fail += 1
-        print("LỖI", name, str(e)[:900], flush=True)
+def load_sheet(files, is_painted):
+    """Ảnh lưới góc nhìn mới nhất: bản xám hoặc bản đã tô."""
+    matches = [f for f in files if ("_color_" in f.name) == is_painted and f.suffix == ".png"]
+    image = Image.open(matches[-1]).convert("RGB").resize((CELL * 3, CELL * 2))
+    return np.asarray(image).astype(int)
 
 
-if kind == "concept":
-    for x in todo(CON, C, "png"):
-        job("concept:" + x, G.image(CON[x], x, seed=seed), C / f"{x}.png", "img/")
-if kind == "image":
-    for x in todo(A.IMAGES, I, "png"):
-        p, w, h = A.IMAGES[x]
-        job("image:" + x, G.image(p, x, w, h, seed), I / f"{x}.png", "img/")
-if kind == "model":
-    for x in todo(CON, M, "glb"):
-        if not (C / f"{x}.png").exists():
-            print("chưa có concept", x)
+def match_scores(files):
+    """Tô có đúng chỗ không: so bóng của lưới xám với bóng của ảnh đã tô ở từng góc, kèm độ xám."""
+    clay_sheet, painted_sheet = (load_sheet(files, is_painted) for is_painted in (False, True))
+    views = []
+    for i in range(BAKED_VIEWS):
+        top, left = CELL * (i // 3), CELL * (i % 3)
+        cell = np.s_[top : top + CELL, left : left + CELL]
+        clay = clay_sheet[cell]
+        painted, overlap = fit_to_mesh(painted_sheet[cell] / 255.0, clay / 255.0)
+        saturation = np.ptp(painted, 2)[clay.min(2) < 250]
+        views.append((overlap, float((saturation < 0.055).mean())))
+    # Một góc xám hơn hẳn góc khác nghĩa là quên tô
+    least_grey = min(grey for _, grey in views)
+    return [round(overlap * (1 - max(0, grey - least_grey - 0.35)), 2) for overlap, grey in views]
+
+
+def run_with_repaint(name, make_graph):
+    """Tô lại với hạt giống khác khi màu lệch khỏi lưới, giữ bản khớp nhất."""
+    best_score, best_files = -1, None
+    for attempt in range(REPAINT_LIMIT + 1):
+        label = f"{name} (tô lại {attempt})" if attempt else name
+        files = run(make_graph(attempt * 100), label)
+        scores = match_scores(files)
+        print("  khớp", scores, flush=True)
+        if min(scores) > best_score:
+            best_score, best_files = min(scores), files
+        if best_score >= MIN_MATCH:
+            break
+    return best_files
+
+
+def save_result(files, folder_name, target):
+    matches = [f for f in files if folder_name in f.as_posix()]
+    shutil.copy(matches[-1], target)
+
+
+def generate_concepts(args):
+    for name in pending(args, CONCEPTS, CONCEPT_DIR, "png"):
+        graph = graphs.image(CONCEPTS[name], name, seed=args.seed)
+        yield (
+            f"concept:{name}",
+            lambda job, g=graph: run(g, job),
+            "img/",
+            CONCEPT_DIR / f"{name}.png",
+        )
+
+
+def generate_images(args):
+    for name in pending(args, prompts.IMAGES, IMAGE_DIR, "png"):
+        prompt, width, height = prompts.IMAGES[name]
+        graph = graphs.image(prompt, name, width, height, args.seed)
+        yield f"image:{name}", lambda job, g=graph: run(g, job), "img/", IMAGE_DIR / f"{name}.png"
+
+
+def describe_model(name):
+    """Lời mô tả và số mặt của lưới."""
+    kind, _, variant = name.partition("_")
+    if kind == "plane":
+        return prompts.PLANES[variant], 20000
+    if kind == "pilot":
+        return "cute {} character, {}".format(*prompts.PILOTS[variant]), 14000
+    return prompts.PROPS[name]
+
+
+def generate_models(args):
+    for name in pending(args, CONCEPTS, MODEL_DIR, "glb"):
+        concept = CONCEPT_DIR / f"{name}.png"
+        if not concept.exists():
+            print("chưa có concept", name)
             continue
-        shutil.copy(C / f"{x}.png", INP / f"{x}.png")
-        k, _, i = x.partition("_")
-        desc = (
-            A.PLANES[i]
-            if k == "plane"
-            else "cute {} character, {}".format(*A.PILOTS[i])
-            if k == "pilot"
-            else A.PROPS[x][0]
+        shutil.copy(concept, INPUT_DIR / f"{name}.png")
+        description, faces = describe_model(name)
+
+        def make_graph(paint_offset, name=name, description=description, faces=faces):
+            return graphs.model3d(
+                f"{name}.png",
+                name,
+                description,
+                faces,
+                args.seed,
+                paint_seed=args.paint_seed + paint_offset,
+            )
+
+        yield (
+            f"model:{name}",
+            lambda job, make=make_graph: run_with_repaint(job, make),
+            "glb/",
+            MODEL_DIR / f"{name}.glb",
         )
-        g3 = lambda son=0: G.model3d(
-            f"{x}.png",
-            x,
-            desc,
-            A.PROPS[x][1] if x in A.PROPS else 20000 if k == "plane" else 14000,
-            seed,
-            son=son0 + son,
+
+
+def generate_music(args):
+    for name in pending(args, prompts.MUSIC, AUDIO_DIR, "flac"):
+        tags, seconds, bpm, key = prompts.MUSIC[name]
+        graph = graphs.music(tags, name, seconds, bpm, key, args.seed)
+        yield (
+            f"music:{name}",
+            lambda job, g=graph: run(g, job),
+            "audio/",
+            AUDIO_DIR / f"{name}.flac",
         )
-        job("model:" + x, g3(), M / f"{x}.glb", "glb/", g3)
-AUD = {
-    "menu": (
-        "cheerful whimsical children's game menu music, ukulele, glockenspiel, pizzicato strings, light hand percussion, warm sunny garden morning, playful, instrumental, loopable",
-        60,
-        104,
-        "C major",
-    ),
-    "race": (
-        "energetic upbeat arcade kart racing game music, funky slap bass, bright brass stabs, fast drums, marimba, whistling hook, joyful playful adventure, instrumental, loopable, high quality mix",
-        100,
-        160,
-        "D major",
-    ),
+
+
+def generate_sounds(args):
+    for name in pending(args, prompts.SOUNDS, AUDIO_DIR, "flac", prefix="sfx_"):
+        prompt, seconds = prompts.SOUNDS[name]
+        graph = graphs.sfx(prompt, f"sfx_{name}", seconds, args.seed)
+        target = AUDIO_DIR / f"sfx_{name}.flac"
+        yield f"sfx:{name}", lambda job, g=graph: run(g, job), "audio/", target
+
+
+# Mỗi hàm trả về lần lượt: tên việc, hàm chạy, thư mục kết quả trong ComfyUI, file đích
+GENERATORS = {
+    "concept": generate_concepts,
+    "image": generate_images,
+    "model": generate_models,
+    "music": generate_music,
+    "sfx": generate_sounds,
 }
-FX = {
-    "star": ("bright magical coin pickup chime, short single sparkle", 1),
-    "box": ("cartoon gift box pop open with sparkles, short", 1.2),
-    "fire": ("tiny toy cannon pop, single short pew shot", 0.6),
-    "boost": ("cartoon rocket boost whoosh, airy powerful swoosh", 1.8),
-    "hit": ("cartoon comedic impact bonk with spring boing", 1.4),
-    "bonk": ("soft wooden thud, single hit", 0.6),
-    "pop": ("soap bubble pop, single short", 0.5),
-    "ring": ("magical rising chime whoosh through a hoop", 1.4),
-    "roll": ("quick airplane barrel roll whoosh swish", 0.9),
-    "skill": ("epic cartoon power up charge and release, sparkling", 2.2),
-    "win": ("short cheerful victory fanfare brass with crowd cheer", 4),
-    "lap": ("short triumphant bell ding ding", 1.2),
-}
-if kind == "music":
-    for x in todo(AUD, S, "flac"):
-        t, s, b, k = AUD[x]
-        job("music:" + x, G.music(t, x, s, b, k, seed), S / f"{x}.flac", "audio/")
-if kind == "sfx":
-    for x in [k for k in (arg or FX) if redo or not (S / f"sfx_{k}.flac").exists()]:
-        job("sfx:" + x, G.sfx(FX[x][0], "sfx_" + x, FX[x][1], seed), S / f"sfx_{x}.flac", "audio/")
-print("xong, lỗi:", fail)
+
+
+def main():
+    args = parse_args()
+    for folder in (CONCEPT_DIR, MODEL_DIR, IMAGE_DIR, AUDIO_DIR, INPUT_DIR):
+        folder.mkdir(parents=True, exist_ok=True)
+    error_count = 0
+    for job, execute, folder_name, target in GENERATORS[args.kind](args):
+        # Một món hỏng thì báo rồi làm tiếp món sau
+        try:
+            save_result(execute(job), folder_name, target)
+        except Exception as error:
+            error_count += 1
+            print("LỖI", job, str(error)[:900], flush=True)
+    print("xong, lỗi:", error_count)
+
+
+if __name__ == "__main__":
+    main()

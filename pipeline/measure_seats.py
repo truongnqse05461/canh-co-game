@@ -1,104 +1,145 @@
-"""Đo mũi và lỗ buồng lái của từng máy bay từ lưới GLB, ghi pipeline/meta.json (đơn vị: cạnh dài nhất = 1, gốc ở tâm hộp)."""
+"""Đo mũi và lỗ buồng lái của từng máy bay từ lưới GLB, ghi pipeline/meta.json.
 
-import json, struct
+Đơn vị: cạnh dài nhất của máy bay = 1, gốc ở tâm hộp bao.
+"""
+
+import json
+import struct
 from pathlib import Path
+
 import numpy as np
 
-R = Path(__file__).resolve().parent.parent
-N = 121
+ROOT = Path(__file__).resolve().parent.parent
+META_FILE = ROOT / "pipeline/meta.json"
+# Bản đồ độ cao có GRID x GRID ô, trải từ -0.5 đến 0.5
+GRID = 121
+MIDDLE = GRID // 2
+SAMPLE_COUNT = 900000
+# Ô không có điểm nào của máy bay
+EMPTY = -9.0
+
+COMPONENT_TYPES = {5126: "<f4", 5125: "<u4", 5123: "<u2"}
+COMPONENT_COUNTS = {"SCALAR": 1, "VEC3": 3}
 
 
-def load(f):
-    b = f.read_bytes()
-    k = struct.unpack("<I", b[12:16])[0]
-    j = json.loads(b[20 : 20 + k])
-    bi = b[28 + k :]
+def load_mesh(file):
+    """Đỉnh (đã đưa về tâm và chia theo cạnh dài nhất) và mặt của file GLB."""
+    data = file.read_bytes()
+    json_length = struct.unpack("<I", data[12:16])[0]
+    header = json.loads(data[20 : 20 + json_length])
+    binary = data[28 + json_length :]
 
-    def acc(i):
-        a = j["accessors"][i]
-        v = j["bufferViews"][a["bufferView"]]
-        t = {5126: "<f4", 5125: "<u4", 5123: "<u2"}[a["componentType"]]
-        m = {"SCALAR": 1, "VEC3": 3}[a["type"]]
-        o = v.get("byteOffset", 0) + a.get("byteOffset", 0)
-        return np.frombuffer(bi, t, a["count"] * m, o).reshape(-1, m)
+    def read_accessor(index):
+        accessor = header["accessors"][index]
+        view = header["bufferViews"][accessor["bufferView"]]
+        width = COMPONENT_COUNTS[accessor["type"]]
+        offset = view.get("byteOffset", 0) + accessor.get("byteOffset", 0)
+        dtype = COMPONENT_TYPES[accessor["componentType"]]
+        return np.frombuffer(binary, dtype, accessor["count"] * width, offset).reshape(-1, width)
 
-    V, F = [], []
-    n = 0
-    for p in [p for m in j["meshes"] for p in m["primitives"]]:
-        v = acc(p["attributes"]["POSITION"])
-        V.append(v)
-        F.append(acc(p["indices"]).reshape(-1, 3) + n)
-        n += len(v)
-    v, f = np.concatenate(V).astype(float), np.concatenate(F)
-    lo, hi = v.min(0), v.max(0)
-    return (v - (lo + hi) / 2) / (hi - lo).max(), f
+    vertex_parts = []
+    face_parts = []
+    vertex_count = 0
+    for mesh in header["meshes"]:
+        for primitive in mesh["primitives"]:
+            part = read_accessor(primitive["attributes"]["POSITION"])
+            vertex_parts.append(part)
+            face_parts.append(read_accessor(primitive["indices"]).reshape(-1, 3) + vertex_count)
+            vertex_count += len(part)
+    vertices = np.concatenate(vertex_parts).astype(float)
+    low, high = vertices.min(0), vertices.max(0)
+    return (vertices - (low + high) / 2) / (high - low).max(), np.concatenate(face_parts)
 
 
-def top(v, f):  # bản đồ độ cao nhìn từ trên xuống, ô [z, x]
+def height_map(vertices, faces):
+    """Độ cao nhìn từ trên xuống, ô [z, x]. Rải điểm ngẫu nhiên đều trên bề mặt."""
     rng = np.random.default_rng(0)
-    t = v[f]
-    ar = np.linalg.norm(np.cross(t[:, 1] - t[:, 0], t[:, 2] - t[:, 0]), axis=1)
-    i = rng.choice(len(f), 900000, p=ar / ar.sum())
-    a, b = rng.random((2, len(i), 1))
-    s = a + b > 1
-    a[s], b[s] = 1 - a[s], 1 - b[s]
-    p = t[i, 0] + a * (t[i, 1] - t[i, 0]) + b * (t[i, 2] - t[i, 0])
-    H = np.full((N, N), -9.0)
-    g = np.rint((p[:, [2, 0]] + 0.5) * (N - 1)).astype(int)
-    np.maximum.at(H, (g[:, 0], g[:, 1]), p[:, 1])
-    return H
+    triangles = vertices[faces]
+    edge_a = triangles[:, 1] - triangles[:, 0]
+    edge_b = triangles[:, 2] - triangles[:, 0]
+    areas = np.linalg.norm(np.cross(edge_a, edge_b), axis=1)
+    picked = rng.choice(len(faces), SAMPLE_COUNT, p=areas / areas.sum())
+    weight_a, weight_b = rng.random((2, len(picked), 1))
+    outside = weight_a + weight_b > 1
+    weight_a[outside] = 1 - weight_a[outside]
+    weight_b[outside] = 1 - weight_b[outside]
+    points = triangles[picked, 0] + weight_a * edge_a[picked] + weight_b * edge_b[picked]
+    heights = np.full((GRID, GRID), EMPTY)
+    cells = np.rint((points[:, [2, 0]] + 0.5) * (GRID - 1)).astype(int)
+    np.maximum.at(heights, (cells[:, 0], cells[:, 1]), points[:, 1])
+    return heights
 
 
-def measure(f):
-    v, t = load(f)
-    H = top(v, t)
-    ax = np.linspace(-0.5, 0.5, N)
-    mid = N // 2
-    best = None
+def find_cockpit(heights, line):
+    """Đáy lỗ: thấp hơn hẳn cả phía trước lẫn phía sau và hai bên. Trả về độ sâu, vị trí."""
+    solid = np.where(line > -1)[0]
+    first, last = solid[0], solid[-1]
+    best_depth, best_row = None, None
+    for row in range(first + 6, last - 5):
+        across = heights[row, MIDDLE - 16 : MIDDLE + 17]
+        walls = (
+            line[max(first, row - 22) : row].max(),
+            line[row : min(last, row + 22) + 1].max(),
+            across[:16].max(),
+            across[17:].max(),
+        )
+        depth = min(walls) - line[row]
+        if best_depth is None or depth > best_depth:
+            best_depth, best_row = depth, row
+    return best_depth, best_row
+
+
+def spread(profile, start, level):
+    """Mở rộng hai phía từ start chừng nào còn thấp hơn level."""
+    low = high = start
+    while profile[low - 1] < level and low > 1:
+        low -= 1
+    while profile[high + 1] < level and high < GRID - 2:
+        high += 1
+    return low, high
+
+
+def measure(file):
+    vertices, faces = load_mesh(file)
+    heights = height_map(vertices, faces)
+    # Độ cao dọc thân, bỏ qua vây mảnh ở giữa
     line = np.minimum.reduce(
-        [np.maximum(H[:, mid - k], H[:, mid + k]) for k in (0, 2, 4)]
-    )  # bỏ qua vây mảnh ở giữa
-    ok = np.where(line > -1)[0]
-    for i in range(
-        ok[0] + 6, ok[-1] - 5
-    ):  # đáy lỗ: thấp hơn hẳn cả phía trước lẫn phía sau và hai bên
-        z0, z1 = max(ok[0], i - 22), min(ok[-1], i + 22)
-        sx = H[i, mid - 16 : mid + 17]
-        d = min(line[z0:i].max(), line[i : z1 + 1].max(), sx[:16].max(), sx[17:].max()) - line[i]
-        if best is None or d > best[0]:
-            best = (d, i)
-    d, i = best
-    rim = line[i] + d
-    lv = line[i] + d * 0.5
-    a = i
-    b = i
-    while line[a - 1] < lv and a > 1:
-        a -= 1
-    while line[b + 1] < lv and b < N - 2:
-        b += 1
-    c = (a + b) // 2
-    l = r = mid
-    while H[c, l - 1] < lv and l > 1:
-        l -= 1
-    while H[c, r + 1] < lv and r < N - 2:
-        r += 1
-    w, ln = (r - l) / (N - 1), (b - a) / (N - 1)
-    mx = v[:, 2].max()
-    nz = v[(np.abs(v[:, 0]) < 0.06)]
-    tip = nz[nz[:, 2] > nz[:, 2].max() - 0.02]
-    k = float(np.clip(min(w, ln) / 0.29, 0.30, 0.44))
-    return dict(
-        nose=[0, round(float(tip[:, 1].mean()), 3), round(float(nz[:, 2].max()), 3)],
-        seat=[0, round(float(rim - 0.38 * k), 3), round(float(ax[c] - 0.02), 3)],
-        pilotScale=round(k, 3),
-        prop=0.17,
-    ), dict(sau=round(d, 3), rong=round(w, 3), dai=round(ln, 3), mep=round(rim, 3))
+        [np.maximum(heights[:, MIDDLE - i], heights[:, MIDDLE + i]) for i in (0, 2, 4)]
+    )
+    depth, row = find_cockpit(heights, line)
+    rim = line[row] + depth
+    half_level = line[row] + depth * 0.5
+    back, front = spread(line, row, half_level)
+    center = (back + front) // 2
+    left, right = spread(heights[center], MIDDLE, half_level)
+    width = (right - left) / (GRID - 1)
+    length = (front - back) / (GRID - 1)
+    center_z = np.linspace(-0.5, 0.5, GRID)[center]
+
+    spine = vertices[np.abs(vertices[:, 0]) < 0.06]
+    nose_z = spine[:, 2].max()
+    nose_tip = spine[spine[:, 2] > nose_z - 0.02]
+    pilot_scale = float(np.clip(min(width, length) / 0.29, 0.30, 0.44))
+    meta = {
+        "nose": [0, round(float(nose_tip[:, 1].mean()), 3), round(float(nose_z), 3)],
+        "seat": [0, round(float(rim - 0.38 * pilot_scale), 3), round(float(center_z - 0.02), 3)],
+        "pilotScale": round(pilot_scale, 3),
+        "prop": 0.17,
+    }
+    summary = f"lỗ sâu {depth:.3f}, rộng {width:.3f}, dài {length:.3f}, mép cao {rim:.3f}"
+    return meta, summary
 
 
-P = R / "pipeline/meta.json"
-M = json.loads(P.read_text(encoding="utf8")) if P.exists() else {}
-for f in sorted((R / "work/glb").glob("plane_*.glb")):
-    m, info = measure(f)
-    M[f.stem] = {**M.get(f.stem, {}), **m, **M.get(f.stem, {}).get("sua", {})}
-    print(f.stem, m, info)
-P.write_text(json.dumps(M, indent=1), encoding="utf8")
+def main():
+    all_meta = json.loads(META_FILE.read_text(encoding="utf8")) if META_FILE.exists() else {}
+    for file in sorted((ROOT / "work/glb").glob("plane_*.glb")):
+        meta, summary = measure(file)
+        previous = all_meta.get(file.stem, {})
+        # "override": số sửa tay, luôn thắng số đo
+        all_meta[file.stem] = {**previous, **meta, **previous.get("override", {})}
+        print(file.stem, meta, summary)
+    META_FILE.write_text(json.dumps(all_meta, indent=1), encoding="utf8")
+
+
+if __name__ == "__main__":
+    main()

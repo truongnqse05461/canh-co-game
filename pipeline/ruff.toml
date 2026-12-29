@@ -1,2 +1,13 @@
 line-length = 100
 target-version = "py312"
+
+[lint]
+select = ["E", "F", "W", "I", "N", "B", "C4", "UP", "SIM", "PLR0915"]
+# E501: dòng dài đã có bộ định dạng lo, phần còn lại là lời mô tả cho AI
+# B905: các chỗ zip cố ý ghép hai dãy lệch nhau
+# N802: ComfyUI bắt buộc tên INPUT_TYPES
+# SIM105: try/except/pass dễ đọc hơn contextlib.suppress
+ignore = ["E501", "B905", "N802", "SIM105"]
+
+[lint.pylint]
+max-statements = 50

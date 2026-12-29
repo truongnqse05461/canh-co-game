@@ -2,8 +2,8 @@
 // t: thời gian (giây), pow: tăng tốc. inv: không trúng đòn. steer: hệ số bẻ lái. ghost: không va chạm máy bay khác.
 // hidden: không bị ngắm. keep: trúng đòn không mất chiêu. escape: dùng được khi đang xoay.
 // start: chạy một lần lúc bấm. tick: chạy mỗi bước khi chiêu còn. ai(sim, r, straight): máy lái có nên dùng lúc này không.
-import { DT } from './sim.js';
-import { wrapAngle } from './track.js';
+import { wrapAngle } from './math.js';
+import { DT } from './racer.js';
 const others = (sim, racer, range) =>
   sim.racers.filter(
     (other) => other !== racer && !other.finished && sim.dist(other, racer) < range,

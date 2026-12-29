@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { rng, lerp, clamp, smoothstep } from './track.js';
+import { clamp, lerp, rng, smoothstep } from './math.js';
 import { bakeMeshes, bakeWithLods, getModel, models, fallbackModels, textures } from './assets.js';
 const vec3 = (x, y, z) => new THREE.Vector3(x, y, z);
 const toColor = (value) => new THREE.Color(value);

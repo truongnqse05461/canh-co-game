@@ -69,7 +69,7 @@ Giai đoạn 1 và 2 nên làm trước. Giai đoạn 4 và 5 độc lập với
 
 Thứ tự đề xuất:
 
-1. **Tách `main.js`** thành màn hình, giao diện khi đua, camera và điều khiển. File này đang ôm quá nhiều việc.
+1. ~~Tách `main.js`~~ **Đã xong** ngày 29/12/2026, xem [quy ước code](code-convention.md).
 2. **Chế độ mới dùng lại đường đua cũ:** Loại Dần, Đua với bóng mình, Đoạt Sao. Rẻ nhất vì không cần model mới.
 3. **Đường đua thứ ba** với bối cảnh mới.
 4. **Đánh Trùm**, làm sau cùng vì cần luật chơi và model riêng.

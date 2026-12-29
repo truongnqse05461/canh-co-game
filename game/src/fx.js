@@ -109,9 +109,9 @@ export class ParticleSystem {
     mesh.frustumCulled = false;
     mesh.renderOrder = 4;
     this.scene.add(mesh);
-    const t = { mesh, length, width: width, points: [] };
-    this.trails.push(t);
-    return t;
+    const trail = { mesh, length, width, points: [] };
+    this.trails.push(trail);
+    return trail;
   }
   pushTrail(trail, x, y, z, opacity, widthScale = 1) {
     const points = trail.points;

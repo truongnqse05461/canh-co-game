@@ -45,9 +45,9 @@ Nguyên tắc chung:
 |---|---|
 | `concept`, `image`, `model`, `music`, `sfx` | Loại tài nguyên cần sinh |
 | tên món | Chỉ làm món đó |
-| `--lai` | Làm lại dù đã có |
+| `--redo` | Làm lại dù đã có |
 | `--seed N` | Đổi hạt giống (mặc định 1) |
-| `--son N` | Chỉ đổi hạt giống tô màu, giữ nguyên hình |
+| `--paint-seed N` | Chỉ đổi hạt giống tô màu, giữ nguyên hình |
 
 Mỗi lần gen ghi thời gian, VRAM, RAM, %GPU vào `work/do-dac.jsonl`.
 
@@ -95,7 +95,7 @@ Mỗi món là một graph chạy liền một mạch (`graphs.py`, hàm `model3
 | 6 | Chụp model xám | 6 góc 768×768: trước, trái, sau, phải, trên, dưới; ghép tờ 3×2 | Tô cả tờ một lần thì màu đồng nhất |
 | 7 | Tô màu | Qwen nhận tờ xám và ảnh concept | Bộ tô gốc cần 21 GB VRAM |
 | 8 | Căn khung | Co giãn từng góc cho khít bóng model xám | Qwen hay vẽ lệch vài phần trăm |
-| 9 | Kéo màu ra viền | Node `LoangMau`, co viền 4 px rồi loang | Tránh viền trắng |
+| 9 | Kéo màu ra viền | Node `ColorBleed`, co viền 4 px rồi loang | Tránh viền trắng |
 | 10 | Dán màu | 5 góc, **bỏ góc dưới**, tự lấp chỗ khuất | Góc dưới hay bị vẽ sai |
 
 ### Tự chấm và tô lại
@@ -111,8 +111,8 @@ Mọi món dùng hạt giống 1, tức hình 1 và tô màu 8, trừ:
 
 | Món | Concept | Hình | Tô màu | Lệnh |
 |---|---|---|---|---|
-| Phi công thỏ | 2 | 2 | 9 | `--lai --seed 2` |
-| Phi công gấu trúc | 1 | 1 | 408 | `--lai --son 400` |
+| Phi công thỏ | 2 | 2 | 9 | `--redo --seed 2` |
+| Phi công gấu trúc | 1 | 1 | 408 | `--redo --paint-seed 400` |
 
 Một số món được sinh trước khi các bước xử lý hoàn thiện, nên chạy lại cùng hạt giống có thể ra kết quả hơi khác.
 
@@ -144,7 +144,7 @@ Script nhìn máy bay từ trên xuống, dựng bản đồ độ cao rồi tì
 | `seat` | Vị trí phi công ngồi |
 | `pilotScale` | Cỡ phi công, từ 0,30 đến 0,44 |
 | `prop` | Cỡ cánh quạt, cố định 0,17 |
-| `sua` | Chỉnh tay, được ưu tiên hơn số đo tự động. Hiện chưa món nào cần |
+| `override` | Chỉnh tay, được ưu tiên hơn số đo tự động. Hiện chưa món nào cần |
 
 ### 4.3 Đóng gói (`export_assets.py`)
 
@@ -173,25 +173,38 @@ Kết quả: 22 model, 21 ảnh, 14 file âm thanh, tổng 8,9 MB.
 |---|---|
 | `track.js` | Hình dạng đường đua, độ cao mặt đất, vị trí mọi vật |
 | `roster.js` | 8 máy bay, 5 bảo bối |
-| `sim.js` | Luật chơi: bay, va chạm, bảo bối, đối thủ máy, xếp hạng |
+| `track-objects.js` | Rải hoa, nấm, bụi cây, hộp quà, sao, vòng gió |
+| `sim.js` | Cuộc đua: gọi các phần dưới, va chạm, xếp hạng, phát sự kiện |
+| `racer.js`, `flight.js` | Trạng thái và cách bay của một máy bay |
+| `ai.js` | Đối thủ máy |
+| `items.js` | Bảo bối, đạn, sao, vòng gió |
 | `skills.js` | 8 tuyệt chiêu và lúc nào máy lái dùng chiêu |
-| `world.js` | Cảnh: trời, đất, cỏ, nước, hầm, hoa, hàng rào |
-| `planes.js` | Ghép máy bay và phi công |
-| `quality.js` | Ba mức đồ họa và bộ tự động, không dùng Three.js |
+| `math.js` | Hàm toán, số ngẫu nhiên có hạt giống |
+| `main.js` | Khởi động, vòng lặp khung hình |
+| `game-state.js` | Trạng thái dùng chung |
+| `race.js`, `warm-up.js` | Dựng cuộc đua, nạp sẵn hình để không khựng |
+| `screens/` | Menu, chọn máy bay, chọn đường, kết quả, hộp thoại |
+| `hud.js` | Thông tin khi đua, bản đồ nhỏ |
+| `input.js`, `camera.js` | Bàn phím và tay cầm, camera |
+| `race-events.js` | Biến sự kiện thành tiếng, hạt, chữ |
+| `race-view.js`, `shot-view.js`, `skill-effects.js` | Hình máy bay, đạn, tuyệt chiêu |
+| `stage.js`, `planes.js` | Sân khấu chọn máy bay, ghép máy bay và phi công |
+| `world/` | Cảnh: trời, đất, cỏ, nước, hầm, hoa, hàng rào |
+| `graphics.js`, `post.js` | Bộ vẽ, hậu kỳ |
+| `settings.js`, `quality.js` | Mức đồ họa, bộ tự động |
 | `fps.js` | Bảng FPS khi thêm `?fps` |
 | `fx.js` | Hạt và vệt cánh |
-| `post.js` | Hậu kỳ |
 | `audio.js` | Nhạc, tiếng động, tiếng động cơ |
 | `assets.js` | Nạp tài nguyên, khối tạm |
-| `main.js` | Màn hình, điều khiển, camera, vòng lặp |
+| `dom.js`, `three-utils.js` | Tiện ích nhỏ |
 
-`track.js`, `roster.js`, `sim.js`, `skills.js` không dùng Three.js hay trình duyệt nên chạy được trong Node.
+Mười file luật chơi (từ `track.js` tới `math.js` trong bảng) không dùng Three.js hay trình duyệt nên chạy được trong Node.
 
 ### 5.2 Vòng lặp
 
 1. Mô phỏng chạy bước cố định 1/60 giây, độc lập với tốc độ vẽ.
 2. `sim.step(input)` cập nhật trạng thái và phát sự kiện như `hit`, `star`, `lap`.
-3. `main.js` đọc sự kiện để phát tiếng, tạo hạt và hiện chữ.
+3. `race-events.js` đọc sự kiện để phát tiếng, tạo hạt và hiện chữ.
 4. Cập nhật vị trí máy bay, camera, cảnh, rồi vẽ.
 
 Cùng hạt giống và cùng thao tác thì `sim.js` cho kết quả giống nhau.

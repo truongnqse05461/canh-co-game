@@ -95,12 +95,12 @@ Máy mới thì chạy `bash pipeline/setup.sh` trước (tải khoảng 40 GB).
 bash pipeline/rig-all.sh                         # gắn xương, đo chỗ ngồi, đóng gói vào game
 ```
 
-Muốn làm lại một món, thêm tên và `--lai`, ví dụ `gen.py model plane_fox --lai --seed 5`. Lời mô tả của từng món nằm trong `pipeline/prompts.py`.
+Muốn làm lại một món, thêm tên và `--redo`, ví dụ `gen.py model plane_fox --redo --seed 5`. Lời mô tả của từng món nằm trong `pipeline/prompts.py`.
 
 ## Kiểm tra
 
 ```
-cd game && npm test && npm run build
+cd game && npm test && npm run lint && npm run build
 node game/tools/play-test.mjs http://127.0.0.1:5199/ work/play race 3    # tự lái bằng phím thật, chụp ảnh
 node game/tools/ui-test.mjs                                       # cài đặt, tạm dừng, màn nhỏ
 node game/tools/bench-overview.mjs                                             # FPS, GPU, VRAM
@@ -116,6 +116,7 @@ node game/tools/build-lod.mjs                                             # ch�
 
 ## Tài liệu
 
+- [Quy ước code](docs/code-convention.md)
 - [Spec: từ sinh model đến gắn model và game engine](docs/spec.md)
 - [Roadmap: việc cần cải thiện và techstack](docs/roadmap.md)
 - [Rút ra được gì: techstack, kỹ thuật, thời gian gen, mức dùng GPU](docs/insight.md)

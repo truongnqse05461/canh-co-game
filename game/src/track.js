@@ -148,7 +148,7 @@ export class Track {
   }
   // Độ cao mặt đất; ao là vùng lõm xuống
   ground(x, z) {
-    let height =
+    const height =
       Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.018) * 2.2 + Math.sin(x * 0.05 + z * 0.037) * 0.7;
     const pondDistance = this.pondDist(x, z);
     return lerp(-3.2, height + 0.6, smoothstep(-12, 10, pondDistance));

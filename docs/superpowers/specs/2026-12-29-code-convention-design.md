@@ -1,6 +1,6 @@
 # Spec: quy ước code và dọn lại dự án
 
-Ngày 29/12/2026. **Trạng thái: chờ duyệt bảng tên.** Quy ước chung đã được đồng ý.
+Ngày 29/12/2026. **Trạng thái: đã duyệt và làm xong.** Quy ước dùng hằng ngày nằm ở [code-convention.md](../../code-convention.md).
 
 ## Vì sao làm
 
@@ -104,7 +104,7 @@ Giữ nguyên: `comfy.py`, `gen.py`, `graphs.py`, `rig.py`, `meta.json`.
 |---|---|
 | `LoangMau` (`anh`, `dat_set`, `co_vien`) | `ColorBleed` (`image`, `mesh_render`, `edge_shrink`) |
 | `XoayChuan` | `AlignForward` |
-| `can_khung()`, `khop()` | `fit_to_mesh()`, `match_score()` |
+| `can_khung()`, `khop()` | `fit_to_mesh()`, `match_scores()` |
 
 ### Biến và thuộc tính hay gặp
 
@@ -118,7 +118,7 @@ Giữ nguyên: `comfy.py`, `gen.py`, `graphs.py`, `rig.py`, `meta.json`.
 | `V(x, y, z)` | `vec3(x, y, z)` | `main.js`, `world.js` |
 | `camP`, `camL` | `cameraPosition`, `cameraTarget` | `main.js` |
 | `nutG`, `nutM` | `chestnutGeometry`, `chestnutMaterial` | `main.js` |
-| `sk`, `skWait` | `skillTime`, `skillCharge` | `sim.js`, `skills.js` |
+| `sk`, `skWait` | `skillTime`, `skillWait` | `sim.js`, `skills.js` |
 | `inv`, `vyaw`, `lat` | `invincibleTime`, `velocityYaw`, `lateralOffset` | `sim.js` |
 | `laneT`, `itemT`, `itemN` | `laneTimer`, `itemTimer`, `itemCount` | `sim.js` |
 | `px`, `cap`, `sh`, `every` | `resolutionScale`, `maxPixelRatio`, `shadowSize`, `shadowInterval` | `quality.js` |
@@ -175,3 +175,26 @@ Mỗi bước là một commit riêng, trừ bước 3 và 4 chia theo từng fi
 - Không sửa lỗi khựng hiếm gặp còn sót ở đợt trước.
 
 Lỗi nhỏ sửa kèm: `"private": "true"` trong `package.json` thành `true`, bỏ 12 biến khai báo mà không dùng.
+
+## Kết quả
+
+| Kiểm tra | Kết quả |
+|---|---|
+| Test | 30/30 đạt |
+| Mô phỏng so với bản gốc | 4 cuộc đua giống hệt, bảng cân bằng 192 chặng giống hệt |
+| Hình ảnh, giao diện, âm thanh so với bản gốc | 9 kịch bản, 840 mốc: giống, ảnh lệch tối đa 0,2/255 (nhiễu của card) |
+| Chơi thử 3 chế độ, thử giao diện, chế độ Tự động | Không lỗi |
+| ESLint, Prettier, Ruff | 0 lỗi, 0 cảnh báo |
+| Phần sinh tài nguyên | 164 graph, node tô màu, gắn xương 3 phi công, đo chỗ ngồi, file CSV và bản đóng gói đều cho kết quả như cũ |
+| Sinh thật mỗi loại một món | Được cả 5 loại. Ảnh đầu tiên lỗi một lần vì Windows hết tài nguyên khi đọc file model (mã 1450), chạy lại thì được |
+
+Tốc độ, GPU và CPU mỗi khung, đo xen kẽ hai lần mỗi bản:
+
+| | Bản gốc | Bản mới |
+|---|---|---|
+| Mức Cao, ban ngày | GPU 4,80 và 4,86 ms, CPU 1,53 và 1,44 ms | GPU 4,84 và 4,84 ms, CPU 1,44 và 1,44 ms |
+| Mức Thấp, ban đêm | GPU 1,35 và 1,36 ms, CPU 1,37 và 1,36 ms | GPU 1,42 và 1,40 ms, CPU 1,44 và 1,43 ms |
+
+Ở mức Thấp, bản mới có thể chậm hơn khoảng 0,06 ms mỗi khung, quá nhỏ để thấy khi chơi. Khung khựng: đo 6 vòng mỗi bản, cả hai bản vòng nào cũng có một khung 52–72 ms.
+
+Khác với kế hoạch: `sim.js` tách thêm `flight.js` và `math.js`; `track.js` tách thêm `track-objects.js`; `main.js` tách thêm `graphics.js`, `race.js`, `stage.js`, `shot-view.js`.

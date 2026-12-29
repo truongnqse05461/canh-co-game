@@ -9,7 +9,7 @@ function run(auto, seconds, gpu, { cpu = 0.004, hz = 60 } = {}) {
   let t = 0;
   let debt = 0;
   let changes = 0;
-  let seen = [auto.step];
+  const seen = [auto.step];
   while (t < seconds) {
     const frameCost = cost(auto, gpu, cpu) + debt;
     const k = Math.max(1, Math.ceil(frameCost * hz - 1e-6));

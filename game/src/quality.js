@@ -1,5 +1,6 @@
 // Mức đồ họa và bộ tự động. Không dùng Three.js để test được bằng Node.
-// px: tỉ lệ độ phân giải, cap: tỉ lệ điểm ảnh tối đa của màn hình, sh/every: cỡ bóng và số khung mới vẽ lại một lần, lod: [gần, xa], 0 là model gốc
+// resolutionScale: tỉ lệ độ phân giải. maxPixelRatio: tỉ lệ điểm ảnh tối đa của màn hình.
+// shadowSize, shadowInterval: cỡ bóng và số khung mới vẽ lại một lần. lod: [gần, xa], 0 là model gốc.
 export const QUALITY_LEVELS = [
   {
     name: 'Thấp',

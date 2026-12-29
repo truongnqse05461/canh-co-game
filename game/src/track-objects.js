@@ -131,8 +131,8 @@ function addBorderBushes({ track, random, put }) {
   const { box } = track;
   const perimeter = 2 * (box.x1 - box.x0 + box.z1 - box.z0);
   for (let t = 0; t < perimeter; t += 11) {
-    let width = box.x1 - box.x0;
-    let depth = box.z1 - box.z0;
+    const width = box.x1 - box.x0;
+    const depth = box.z1 - box.z0;
     let x;
     let z;
     let along = t;

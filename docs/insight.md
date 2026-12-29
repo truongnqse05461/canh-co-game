@@ -11,7 +11,7 @@ Ghi ngày 25/12/2026. Số liệu thô từng lần gen: [generation-log.csv](ge
 5. **Cài đúng bản phần mềm quan trọng ngang card mạnh.** Đổi một bản PyTorch, cùng card, tốc độ vẽ tăng gần 4 lần.
 6. **VRAM 12 GB đủ, nhưng RAM 32 GB hơi chật.** Có lúc máy chỉ còn trống 2,1 GB RAM. Nếu nâng cấp, tôi sẽ thêm RAM lên 64 GB trước khi đổi card.
 7. **AI không làm hết.** Cỏ, nước, trời, hiệu ứng, luật chơi, giao diện đều là code. Đây mới là phần làm khung hình trông giống video.
-8. **Coi chừng giấy phép.** Qwen-Image 2.1 và YuE 2 không cho dùng thương mại. Muốn bán game thì phải thay hai model này. Đã thử thay Qwen-Image 2.1 bằng bản 2512 và Edit 2511: dùng được, xem [phần D](#d-thử-model-bán-được-qwen-image-2512-và-edit-2511).
+8. **Coi chừng giấy phép.** Qwen-Image 2.1 và YuE 2 không cho dùng thương mại. Muốn bán game thì phải thay hai model này. Đã thử thay Qwen-Image 2.1 bằng bản 2512 và Edit 2511: dùng được, xem [phần D](#d-thử-model-bán-được-qwen-image-2512-và-edit-2511). Hunyuan3D 2.1 không cho dùng ở EU, Anh, Hàn Quốc; TripoSG thay được, xem [phần E](#e-thử-thay-hunyuan3d-bằng-triposg).
 9. **Phải nhìn lại từng nhân vật.** Lần vẽ đầu, con vịt ra quá giống một nhân vật nổi tiếng nên tôi phải đổi trang phục.
 
 ## A. Game trong bài post
@@ -202,7 +202,7 @@ Ghi ngày 30/12/2026. Mục đích: bỏ Qwen-Image 2.1 (cấm dùng thương m�
 1. **Thay được.** Máy bay và phi công cáo đi trọn chuỗi, chất lượng ngang hoặc hơn bản cũ. Phi công gắn xương được ngay.
 2. **Cần hai model, không phải một.** 2512 chỉ vẽ từ chữ. Bước tô màu phải nhìn ảnh mẫu nên cần thêm Edit 2511.
 3. **Chậm hơn.** Vẽ chậm khoảng 4 lần, làm một model 3D lâu hơn khoảng 1,2–1,3 lần.
-4. **Chưa đủ để bán khắp thế giới.** Bước dựng khối vẫn là Hunyuan3D 2.1, giấy phép không cho dùng cả sản phẩm tạo ra ở EU, Anh và Hàn Quốc.
+4. **Chưa đủ để bán khắp thế giới.** Lần thử này bước dựng khối vẫn là Hunyuan3D 2.1, giấy phép không cho dùng cả sản phẩm tạo ra ở EU, Anh và Hàn Quốc. Lần thử sau đã thay được, xem [phần E](#e-thử-thay-hunyuan3d-bằng-triposg).
 
 ### Số đo trên RTX 3060 12 GB
 
@@ -261,7 +261,7 @@ Phần lớn thời gian của bản mới gồm cả nạp model, vì tôi kh�
 | ACE-Step 1.5 | Được, MIT |
 | Stable Audio Open 1.0 | Được, miễn phí khi doanh thu dưới 1 triệu USD/năm |
 
-Muốn bán khắp thế giới thì phải thay bước dựng khối. Hai ứng viên giấy phép MIT, **chưa thử**: TripoSG (7,9 GB) và TRELLIS.2 (16–19 GB, tài liệu ghi cần 24 GB VRAM, bản gốc còn dùng thư viện có giấy phép riêng).
+Muốn bán khắp thế giới thì phải thay bước dựng khối. TripoSG (MIT) đã thử và dùng được, xem [phần E](#e-thử-thay-hunyuan3d-bằng-triposg). TRELLIS.2 (MIT, 16–19 GB, tài liệu ghi cần 24 GB VRAM, bản gốc còn dùng thư viện có giấy phép riêng) thì chưa thử.
 
 ### Chưa làm
 
@@ -269,3 +269,69 @@ Muốn bán khắp thế giới thì phải thay bước dựng khối. Hai ứn
 - Chưa đưa bản mới vào game, chưa xem phi công ngồi trong buồng lái mới.
 - Đuôi cáo mới còn một vệt đen nhỏ. Ảnh bìa mới vẫn vẽ máy bay có cánh quạt và bánh xe.
 - Cần người xem lại từng nhân vật có giống nhân vật nổi tiếng nào không.
+
+## E. Thử thay Hunyuan3D bằng TripoSG
+
+Ghi ngày 30/12/2026. Mục đích: bán được ở mọi nước, kể cả EU, Anh và Hàn Quốc. **Tài nguyên trong game chưa đổi.**
+
+![Cột trái: bản trong game. Cột giữa: 2512 và Hunyuan3D. Cột phải: 2512 và TripoSG](images/triposg-trial.jpg)
+
+*Trái: bản đang dùng trong game. Giữa: ảnh 2512, khối Hunyuan3D (cá chép không làm). Phải: ảnh 2512, khối TripoSG.*
+
+### Kết luận
+
+1. **Thay được.** Máy bay cáo, phi công cáo và máy bay cá chép đi trọn chuỗi. Hình ngang bản Hunyuan3D, cá chép còn đẹp hơn hẳn bản trong game. Phi công gắn xương được ngay.
+2. **Nhanh và nhẹ hơn.** Dựng khối còn khoảng 42 giây thay vì khoảng 105–120 giây, VRAM cả máy cao nhất 7,6 GB.
+3. **Cả chuỗi giờ dùng model cho phép bán ở mọi nước:** 2512 và Edit 2511 (Apache 2.0), TripoSG (MIT). Đây là phần tôi đọc từ giấy phép, không phải tư vấn pháp lý.
+
+### Số đo trên RTX 3060 12 GB
+
+| Việc | Hunyuan3D 2.1 | TripoSG |
+|---|---|---|
+| Dung lượng model | 7,4 GB | 7,9 GB |
+| Nạp model | Tính chung bên dưới | 7 giây, một lần cho cả loạt |
+| Dựng khối và tạo lưới | 105–135 giây | 41–46 giây ở lưới 256³; 73–88 giây ở lưới 512³ |
+| Làm kín, giảm mặt, trải UV | Tính chung ở trên | 1–2 giây |
+| Tô 6 góc bằng Edit 2511 | 82–135 giây | 88 giây |
+| Dán màu | 2–4 giây | 2 giây |
+| **Một model có màu** | Khoảng 230–245 giây | **Khoảng 135 giây**, chưa tính nạp model và khởi động ComfyUI |
+
+Lưới 512³ sau khi giảm còn 14.000 mặt trông không khác lưới 256³, nên dùng 256³. Ổ C thấp nhất 11,2 GB, chưa lần nào phải dừng.
+
+### Độ ổn định
+
+- Dựng thử 10 món, 8 món dùng được ngay seed đầu: máy bay cáo, thỏ, nhím; phi công cáo, vịt, nhím; ốc sên, bụi cây.
+- Máy bay cá chép và ếch bị vẹo ở cả 3 seed khi dùng ảnh mẫu cũ. Buồng lái cá chép còn thủng xuyên đáy ở 2/3 seed. Đổi sang ảnh mẫu vẽ bằng 2512 thì cả 2 seed đều thẳng và không thủng.
+
+### Bài học
+
+| Bài học | Chi tiết |
+|---|---|
+| **Khối vẹo thì vẽ lại ảnh mẫu, đừng đổi seed** | Đúng với cả TripoSG (cá chép, ếch) lẫn Hunyuan3D (cáo ngửa mặt ở phần D) |
+| TripoSG giữ một phần góc chụp của ảnh | Máy bay cáo ra bị nghiêng 17° và chúi 10°. Bước xoay cũ chỉ sửa được hướng mũi nên phải viết bước dựng thẳng mới |
+| Dựng thẳng bằng mặt đối xứng | Tìm mặt phẳng chia đôi máy bay để sửa nghiêng và hướng mũi, lấy mặt cánh để sửa ngẩng/chúi. Dưới 1 giây, không cần GPU |
+| Độ lệch đối xứng là điểm tự chấm tốt | Bản tốt 0,014–0,026; bản vẹo 0,035–0,046. Có thể lấy mốc 0,03 để tự loại, nhưng mới thử trên 6 thiết kế máy bay |
+| Tách khỏi ComfyUI thì ít tốn bộ nhớ | TripoSG chạy bằng script riêng, xong là trả hết VRAM trước khi nạp model tô |
+
+### Bẫy giấy phép nằm ngay trong repo TripoSG
+
+Model và code chính là MIT, nhưng repo kèm vài phần **không được dùng khi bán game**:
+
+| Phần | Giấy phép | Cách tránh |
+|---|---|---|
+| RMBG-1.4, tách nền; script mẫu tự tải về | Phi thương mại | Không chạy script mẫu. Ảnh mẫu của mình đã nền trắng nên tự cắt bằng code |
+| FlashVDM, giải mã nhanh | Tencent, trừ EU, Anh, Hàn Quốc | Giữ `use_flash_decoder=False` (mặc định) |
+| diso, đi kèm FlashVDM | CC BY-NC, phi thương mại | Không cài |
+
+### Lỗi khi cài
+
+- TripoSG viết cho diffusers đời cũ. Với bản 0.44 phải bù lớp `LayerNorm` bằng lớp của PyTorch và nạp trước ba module riêng của TripoSG.
+- Phải ép cả pipeline sang fp16 khi đưa vào card, nếu không sẽ báo lỗi lệch kiểu số.
+- Cài vào môi trường riêng `.venv-triposg`, mượn PyTorch của `.venv130`, nên không phải tải lại PyTorch và không đụng môi trường của game.
+
+### Chưa làm
+
+- Mới 3 trong 22 món đi trọn chuỗi tới lúc có màu. 7 món còn lại mới xem khối xám.
+- Chưa đưa vào game, chưa xem phi công ngồi trong buồng lái mới.
+- Lưng mũ phi công cáo thiếu quai kính so với bản Hunyuan3D; đuôi cá chép hơi cong sang một bên.
+- Chưa có phép đo tự phát hiện buồng lái thủng đáy.

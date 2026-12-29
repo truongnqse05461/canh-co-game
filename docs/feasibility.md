@@ -71,7 +71,7 @@ Nếu nâng cấp máy này, nên ưu tiên RAM lên 64 GB trước: lúc dựng
 | API [Hunyuan3D v2 trên fal](https://fal.ai/models/fal-ai/hunyuan3d/v2) | 0,16 USD model trắng, 0,48 USD có màu | Cần ít model, không muốn cài |
 | API [Hunyuan3D v3 trên fal](https://fal.ai/models/fal-ai/hunyuan3d-v3/image-to-3d) | 0,30–0,60 USD mỗi model, tùy chọn thêm 0,20 USD | Muốn chất lượng cao hơn bản mở |
 | API Qwen-Image 2.1 | 0,02–0,055 USD mỗi ảnh 1K (**theo trang tổng hợp bên thứ ba, tôi chưa kiểm chứng được ở trang gốc**) | Cần rất nhiều ảnh |
-| Đổi sang Qwen-Image đời trước (2512) | Miễn phí, Apache 2.0 | **Khi muốn bán game.** Đã thử trên máy này, cần thêm Edit 2511 để tô màu, xem [insight.md phần D](insight.md#d-thử-model-bán-được-qwen-image-2512-và-edit-2511) |
+| Đổi sang Qwen-Image đời trước (2512) | Miễn phí, Apache 2.0 | **Khi muốn bán game.** Đã thử trên máy này, cần thêm Edit 2511 để tô màu, xem [insight.md phần D](insight.md#d-thử-model-bán-được-qwen-image-2512-và-edit-2511). Dựng khối thì thay Hunyuan3D bằng TripoSG (MIT), xem [phần E](insight.md#e-thử-thay-hunyuan3d-bằng-triposg) |
 
 Giá xem tháng 12/2026. Ví dụ 22 model 3D như game này: khoảng 11 USD nếu gọi API v2 có màu, hoặc miễn phí nếu chạy trên máy này.
 

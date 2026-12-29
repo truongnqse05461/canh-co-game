@@ -112,7 +112,7 @@ node game/tools/build-lod.mjs                                             # ch�
 
 ## Giấy phép cần nhớ
 
-Ảnh và màu của model dùng Qwen-Image 2.1, **chỉ được dùng phi thương mại**. Muốn bán game thì phải xin giấy phép hoặc sinh lại bằng model khác. Đã thử Qwen-Image 2512 và Edit 2511 (Apache 2.0), dùng được, xem [insight.md phần D](docs/insight.md#d-thử-model-bán-được-qwen-image-2512-và-edit-2511). Hunyuan3D 2.1 không cho dùng ở EU, Anh và Hàn Quốc.
+Ảnh và màu của model dùng Qwen-Image 2.1, **chỉ được dùng phi thương mại**. Muốn bán game thì phải xin giấy phép hoặc sinh lại bằng model khác. Đã thử Qwen-Image 2512 và Edit 2511 (Apache 2.0), dùng được, xem [insight.md phần D](docs/insight.md#d-thử-model-bán-được-qwen-image-2512-và-edit-2511). Hunyuan3D 2.1 không cho dùng ở EU, Anh và Hàn Quốc; đã thử TripoSG (MIT) thay thế, dùng được, xem [phần E](docs/insight.md#e-thử-thay-hunyuan3d-bằng-triposg).
 
 ## Tài liệu
 

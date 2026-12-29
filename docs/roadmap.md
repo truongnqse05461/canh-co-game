@@ -83,7 +83,7 @@ Chi phí sinh tài nguyên trên RTX 3060, tính theo số đo thật: mỗi mod
 | Dựng hình hết một lượt rồi mới tô màu một lượt | Bớt thời gian đổi model trong VRAM |
 | Chấm cả phần bên trong đường viền, nhất là mặt nhân vật | Bắt được lỗi như mặt gấu trúc từng bị tô lệch |
 | Ghi hạt giống vào `do-dac.jsonl` | Làm lại được đúng kết quả mà không phải tìm trong file ảnh |
-| Nếu cần dùng thương mại: thử Qwen-Image 2512 (Apache 2.0) | Gỡ giới hạn giấy phép của Qwen. **Đã thử, dùng được** khi ghép với Edit 2511, xem [insight.md phần D](insight.md#d-thử-model-bán-được-qwen-image-2512-và-edit-2511). Muốn bán ở EU, Anh, Hàn Quốc thì phải thay cả Hunyuan3D |
+| Nếu cần dùng thương mại: thử Qwen-Image 2512 (Apache 2.0) | Gỡ giới hạn giấy phép của Qwen. **Đã thử, dùng được** khi ghép với Edit 2511, xem [insight.md phần D](insight.md#d-thử-model-bán-được-qwen-image-2512-và-edit-2511). Để bán được cả ở EU, Anh, Hàn Quốc thì thay Hunyuan3D bằng TripoSG (MIT), **đã thử, dùng được**, xem [phần E](insight.md#e-thử-thay-hunyuan3d-bằng-triposg) |
 
 ## Giai đoạn 5: Chơi nhiều người
 

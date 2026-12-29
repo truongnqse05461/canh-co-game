@@ -5,9 +5,7 @@
 import { createRequire } from 'module';
 import os from 'os';
 import { execFile } from 'child_process';
-const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
-  'playwright-core',
-);
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright-core');
 const [url = 'http://127.0.0.1:5199/?q=2', lan = '3', nguong = '34', toi = '90', duong = ''] =
   process.argv.slice(2);
 let xau = 0;

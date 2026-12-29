@@ -1,20 +1,20 @@
 // Dữ liệu và hình học đường đua. Thuần toán, không đụng tới renderer, chạy được trong Node.
 export function rng(seed) {
-  let a = seed >>> 0;
+  let state = seed >>> 0;
   return () => {
-    a = (a + 0x6d2b79f5) | 0;
-    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-export const lerp = (a, b, t) => a + (b - a) * t;
-export const smooth = (a, b, v) => {
-  const t = clamp((v - a) / (b - a), 0, 1);
+export const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+export const lerp = (from, to, t) => from + (to - from) * t;
+export const smoothstep = (edge0, edge1, value) => {
+  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
 };
-export const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+export const wrapAngle = (angle) => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 export const TRACKS = {
   garden: {
@@ -24,7 +24,7 @@ export const TRACKS = {
     night: false,
     seed: 7,
     scale: 1.35,
-    pts: [
+    points: [
       [0, -60],
       [0, 40],
       [10, 130],
@@ -41,7 +41,7 @@ export const TRACKS = {
     pond: { x: 178, z: -132, r: 62 },
     tunnel: [3, 4],
     flowers: [0, 2.2],
-    mush: [2.4, 5.2],
+    mushrooms: [2.4, 5.2],
     can: [5.3, 7.2],
     pots: [9.5, 11],
   },
@@ -52,7 +52,7 @@ export const TRACKS = {
     night: true,
     seed: 21,
     scale: 1.35,
-    pts: [
+    points: [
       [0, -80],
       [-6, 30],
       [30, 120],
@@ -69,280 +69,312 @@ export const TRACKS = {
     pond: { x: 128, z: 82, r: 50 },
     tunnel: [8, 9],
     flowers: [9.4, 11.6],
-    mush: [5.6, 8],
+    mushrooms: [5.6, 8],
     can: [0.4, 1.8],
     pots: [2, 3],
   },
 };
 
-const N = 900;
+const SAMPLE_COUNT = 900;
 export class Track {
   constructor(def) {
     this.def = def;
-    this.N = N;
-    const k = def.scale;
-    const P = def.pts.map((p) => [p[0] * k, p[1] * k]);
-    const n = P.length;
-    const cr = (a, b, c, d, t) =>
+    this.sampleCount = SAMPLE_COUNT;
+    const scale = def.scale;
+    const controlPoints = def.points.map((point) => [point[0] * scale, point[1] * scale]);
+    const count = controlPoints.length;
+    const catmullRom = (p0, p1, p2, p3, t) =>
       0.5 *
-      (2 * b +
-        (c - a) * t +
-        (2 * a - 5 * b + 4 * c - d) * t * t +
-        (3 * b - a - 3 * c + d) * t * t * t);
+      (2 * p1 +
+        (p2 - p0) * t +
+        (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t +
+        (3 * p1 - p0 - 3 * p2 + p3) * t * t * t);
     const raw = [];
-    for (let i = 0; i < n; i++)
+    for (let i = 0; i < count; i++)
       for (let j = 0; j < 200; j++) {
         const t = j / 200;
-        const q = (o) => P[(i + o + n) % n];
+        const control = (offset) => controlPoints[(i + offset + count) % count];
         raw.push([
-          cr(q(-1)[0], q(0)[0], q(1)[0], q(2)[0], t),
-          cr(q(-1)[1], q(0)[1], q(1)[1], q(2)[1], t),
+          catmullRom(control(-1)[0], control(0)[0], control(1)[0], control(2)[0], t),
+          catmullRom(control(-1)[1], control(0)[1], control(1)[1], control(2)[1], t),
           i + t,
         ]);
       }
-    let L = 0;
-    const acc = [0];
+    let length = 0;
+    const lengths = [0];
     for (let i = 1; i <= raw.length; i++) {
-      const a = raw[i - 1];
-      const b = raw[i % raw.length];
-      L += Math.hypot(a[0] - b[0], a[1] - b[1]);
-      acc.push(L);
+      const from = raw[i - 1];
+      const to = raw[i % raw.length];
+      length += Math.hypot(from[0] - to[0], from[1] - to[1]);
+      lengths.push(length);
     }
-    this.length = L;
-    this.ds = L / N;
-    this.s = [];
-    for (let i = 0, j = 0; i < N; i++) {
-      const d = i * this.ds;
-      while (acc[j + 1] < d) j++;
-      const f = (d - acc[j]) / (acc[j + 1] - acc[j]);
-      const a = raw[j];
-      const b = raw[(j + 1) % raw.length];
-      this.s.push({ x: lerp(a[0], b[0], f), z: lerp(a[1], b[1], f), u: a[2] });
+    this.length = length;
+    this.spacing = length / SAMPLE_COUNT;
+    this.samples = [];
+    for (let i = 0, j = 0; i < SAMPLE_COUNT; i++) {
+      const distance = i * this.spacing;
+      while (lengths[j + 1] < distance) j++;
+      const fraction = (distance - lengths[j]) / (lengths[j + 1] - lengths[j]);
+      const from = raw[j];
+      const to = raw[(j + 1) % raw.length];
+      this.samples.push({
+        x: lerp(from[0], to[0], fraction),
+        z: lerp(from[1], to[1], fraction),
+        controlPosition: from[2],
+      });
     }
-    for (let i = 0; i < N; i++) {
-      const a = this.s[(i + N - 1) % N];
-      const b = this.s[(i + 1) % N];
-      const q = this.s[i];
-      const l = Math.hypot(b.x - a.x, b.z - a.z);
-      q.tx = (b.x - a.x) / l;
-      q.tz = (b.z - a.z) / l;
-      q.yaw = Math.atan2(q.tx, q.tz);
-      q.rx = -q.tz;
-      q.rz = q.tx; // bên phải theo hướng bay
-      const [t0, t1] = def.tunnel;
-      const e = 0.16;
-      q.tun = smooth(t0 - e, t0 + 0.05, q.u) * (1 - smooth(t1 - 0.05, t1 + e, q.u));
-      q.hw = lerp(17, 6.2, q.tun);
+    for (let i = 0; i < SAMPLE_COUNT; i++) {
+      const prev = this.samples[(i + SAMPLE_COUNT - 1) % SAMPLE_COUNT];
+      const next = this.samples[(i + 1) % SAMPLE_COUNT];
+      const sample = this.samples[i];
+      const span = Math.hypot(next.x - prev.x, next.z - prev.z);
+      sample.forwardX = (next.x - prev.x) / span;
+      sample.forwardZ = (next.z - prev.z) / span;
+      sample.yaw = Math.atan2(sample.forwardX, sample.forwardZ);
+      sample.rightX = -sample.forwardZ;
+      sample.rightZ = sample.forwardX; // bên phải theo hướng bay
+      const [tunnelStart, tunnelEnd] = def.tunnel;
+      const ease = 0.16;
+      sample.tunnel =
+        smoothstep(tunnelStart - ease, tunnelStart + 0.05, sample.controlPosition) *
+        (1 - smoothstep(tunnelEnd - 0.05, tunnelEnd + ease, sample.controlPosition));
+      sample.halfWidth = lerp(17, 6.2, sample.tunnel);
     }
-    const pd = def.pond;
-    this.pond = { x: pd.x * k, z: pd.z * k, r: pd.r * k };
-    const xs = this.s.map((p) => p.x);
-    const zs = this.s.map((p) => p.z);
-    const m = 62;
+    const pondDef = def.pond;
+    this.pond = { x: pondDef.x * scale, z: pondDef.z * scale, r: pondDef.r * scale };
+    const xs = this.samples.map((sample) => sample.x);
+    const zs = this.samples.map((sample) => sample.z);
+    const margin = 62;
     this.box = {
-      x0: Math.min(...xs) - m,
-      x1: Math.max(...xs) + m,
-      z0: Math.min(...zs) - m,
-      z1: Math.max(...zs) + m,
+      x0: Math.min(...xs) - margin,
+      x1: Math.max(...xs) + margin,
+      z0: Math.min(...zs) - margin,
+      z1: Math.max(...zs) + margin,
     };
     this.buildObjects();
   }
   at(i) {
-    return this.s[((Math.round(i) % N) + N) % N];
+    return this.samples[((Math.round(i) % SAMPLE_COUNT) + SAMPLE_COUNT) % SAMPLE_COUNT];
   }
-  idxOfU(u) {
-    return this.s.findIndex((p) => p.u >= u);
+  indexOfU(position) {
+    return this.samples.findIndex((sample) => sample.controlPosition >= position);
   }
   // Độ cao mặt đất; ao là vùng lõm xuống
   ground(x, z) {
-    let h =
+    let height =
       Math.sin(x * 0.021 + 1.3) * Math.cos(z * 0.018) * 2.2 + Math.sin(x * 0.05 + z * 0.037) * 0.7;
-    const d = this.pondDist(x, z);
-    return lerp(-3.2, h + 0.6, smooth(-12, 10, d));
+    const pondDistance = this.pondDist(x, z);
+    return lerp(-3.2, height + 0.6, smoothstep(-12, 10, pondDistance));
   }
   pondDist(x, z) {
-    const p = this.pond;
-    const a = Math.atan2(z - p.z, x - p.x);
+    const pond = this.pond;
+    const angle = Math.atan2(z - pond.z, x - pond.x);
     return (
-      Math.hypot(x - p.x, z - p.z) - p.r * (1 + 0.09 * Math.sin(a * 3 + 1) + 0.05 * Math.sin(a * 5))
+      Math.hypot(x - pond.x, z - pond.z) -
+      pond.r * (1 + 0.09 * Math.sin(angle * 3 + 1) + 0.05 * Math.sin(angle * 5))
     );
   }
   surface(x, z) {
     return Math.max(this.ground(x, z), -0.9);
   } // mặt nước ở y = -0.9
-  nearest(x, z, hint = -1, win = 24) {
-    let bi = 0;
-    let bd = 1e9;
-    const lo = hint < 0 ? 0 : hint - win;
-    const hi = hint < 0 ? N - 1 : hint + win;
-    for (let i = lo; i <= hi; i++) {
-      const p = this.s[(i + N) % N];
-      const d = (p.x - x) ** 2 + (p.z - z) ** 2;
-      if (d < bd) {
-        bd = d;
-        bi = (i + N) % N;
+  nearest(x, z, hint = -1, range = 24) {
+    let bestIndex = 0;
+    let bestDistance = 1e9;
+    const first = hint < 0 ? 0 : hint - range;
+    const last = hint < 0 ? SAMPLE_COUNT - 1 : hint + range;
+    for (let i = first; i <= last; i++) {
+      const sample = this.samples[(i + SAMPLE_COUNT) % SAMPLE_COUNT];
+      const distance = (sample.x - x) ** 2 + (sample.z - z) ** 2;
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        bestIndex = (i + SAMPLE_COUNT) % SAMPLE_COUNT;
       }
     }
-    return bi;
+    return bestIndex;
   }
   distTo(x, z) {
-    const p = this.s[this.nearest(x, z)];
-    return Math.hypot(p.x - x, p.z - z);
+    const sample = this.samples[this.nearest(x, z)];
+    return Math.hypot(sample.x - x, sample.z - z);
   }
   buildObjects() {
-    const R = rng(this.def.seed);
-    const d = this.def;
+    const random = rng(this.def.seed);
+    const def = this.def;
     this.props = [];
     this.colliders = [];
     this.boxes = [];
     this.stars = [];
     this.rings = [];
-    const put = (type, x, z, scale, o = {}) => {
-      const p = { type, x, z, y: this.surface(x, z), s: scale, rot: R() * 6.28, v: R(), ...o };
-      this.props.push(p);
-      return p;
+    const put = (type, x, z, scale, extra = {}) => {
+      const prop = {
+        type,
+        x,
+        z,
+        y: this.surface(x, z),
+        scale: scale,
+        rot: random() * 6.28,
+        variant: random(),
+        ...extra,
+      };
+      this.props.push(prop);
+      return prop;
     };
-    const col = (p, r, h) => this.colliders.push({ x: p.x, z: p.z, r, y0: p.y - 2, y1: p.y + h });
-    const range = ([a, b]) => [this.idxOfU(a), this.idxOfU(Math.min(b, d.pts.length - 0.01))];
-    const side = (i, off) => {
-      const p = this.at(i);
-      return [p.x + p.rx * off, p.z + p.rz * off];
+    const addCollider = (prop, radius, height) =>
+      this.colliders.push({ x: prop.x, z: prop.z, r: radius, y0: prop.y - 2, y1: prop.y + height });
+    const range = ([from, to]) => [
+      this.indexOfU(from),
+      this.indexOfU(Math.min(to, def.points.length - 0.01)),
+    ];
+    const side = (i, offset) => {
+      const sample = this.at(i);
+      return [sample.x + sample.rightX * offset, sample.z + sample.rightZ * offset];
     };
-    const free = (x, z, m) => this.distTo(x, z) > m && this.pondDist(x, z) > 4;
+    const free = (x, z, margin) => this.distTo(x, z) > margin && this.pondDist(x, z) > 4;
     // Rừng hoa: thân hoa vừa là cảnh vừa là chướng ngại
     {
-      const [a, b] = range(d.flowers);
-      for (let i = a; i < b; i += 1.9) {
-        const near = R() < 0.3;
-        const sgn = R() < 0.5 ? -1 : 1;
-        const off = sgn * (near ? 5.5 + R() * 9 : 17 + R() * 26);
-        const [x, z] = side(i, off);
+      const [first, last] = range(def.flowers);
+      for (let i = first; i < last; i += 1.9) {
+        const near = random() < 0.3;
+        const sign = random() < 0.5 ? -1 : 1;
+        const offset = sign * (near ? 5.5 + random() * 9 : 17 + random() * 26);
+        const [x, z] = side(i, offset);
         if (
           this.pondDist(x, z) < 6 ||
           (!near && this.distTo(x, z) < 16) ||
-          (near && i < a + 26 && d.flowers[0] === 0)
+          (near && i < first + 26 && def.flowers[0] === 0)
         )
           continue;
-        const h = 9 + R() * 11;
-        const p = put(R() < 0.55 ? 'tulip' : 'daisy', x, z, h);
-        if (near) col(p, 0.75, h * 0.8);
+        const height = 9 + random() * 11;
+        const flower = put(random() < 0.55 ? 'tulip' : 'daisy', x, z, height);
+        if (near) addCollider(flower, 0.75, height * 0.8);
       }
     }
     {
-      const [a, b] = range(d.mush);
-      for (let i = a; i < b; i += 7) {
-        const q = this.at(i);
-        const sgn = R() < 0.5 ? -1 : 1;
-        const off = sgn * ((q.tun > 0.02 ? 16 : 12) + R() * 24);
-        const [x, z] = side(i, off);
-        if (!free(x, z, q.tun > 0.02 ? 14 : 11)) continue;
-        const s = 7 + R() * 9;
-        const p = put('mushroom', x, z, s);
-        col(p, s * 0.22, s);
+      const [first, last] = range(def.mushrooms);
+      for (let i = first; i < last; i += 7) {
+        const sample = this.at(i);
+        const sign = random() < 0.5 ? -1 : 1;
+        const offset = sign * ((sample.tunnel > 0.02 ? 16 : 12) + random() * 24);
+        const [x, z] = side(i, offset);
+        if (!free(x, z, sample.tunnel > 0.02 ? 14 : 11)) continue;
+        const size = 7 + random() * 9;
+        const mushroom = put('mushroom', x, z, size);
+        addCollider(mushroom, size * 0.22, size);
       }
     }
     {
-      const [a, b] = range(d.can);
-      const m = (a + b) >> 1;
-      let [x, z] = side(m, 24);
-      let p = put('can', x, z, 17, { rot: this.at(m).yaw + 1 });
-      col(p, 6.5, 15);
-      [x, z] = side(m - 34, -21);
-      p = put('snail', x, z, 9, { rot: this.at(m - 34).yaw + 2.4 });
-      col(p, 3.6, 8);
-      [x, z] = side(m + 38, 11);
-      p = put('snail', x, z, 7, { rot: this.at(m + 38).yaw + 0.6 });
-      col(p, 2.8, 6);
+      const [first, last] = range(def.can);
+      const middle = (first + last) >> 1;
+      let [x, z] = side(middle, 24);
+      let prop = put('can', x, z, 17, { rot: this.at(middle).yaw + 1 });
+      addCollider(prop, 6.5, 15);
+      [x, z] = side(middle - 34, -21);
+      prop = put('snail', x, z, 9, { rot: this.at(middle - 34).yaw + 2.4 });
+      addCollider(prop, 3.6, 8);
+      [x, z] = side(middle + 38, 11);
+      prop = put('snail', x, z, 7, { rot: this.at(middle + 38).yaw + 0.6 });
+      addCollider(prop, 2.8, 6);
     }
     {
-      const [a, b] = range(d.pots);
-      for (let i = a, k = 0; i < b; i += 17, k++) {
-        const [x, z] = side(i, (k % 2 ? 1 : -1) * (13 + R() * 9));
+      const [first, last] = range(def.pots);
+      for (let i = first, scale = 0; i < last; i += 17, scale++) {
+        const [x, z] = side(i, (scale % 2 ? 1 : -1) * (13 + random() * 9));
         if (this.pondDist(x, z) < 8) continue;
-        const s = 13 + R() * 6;
-        const p = put('pot', x, z, s);
-        col(p, s * 0.36, s * 0.75);
+        const size = 13 + random() * 6;
+        const pot = put('pot', x, z, size);
+        addCollider(pot, size * 0.36, size * 0.75);
       }
     }
     // Ao: lá sen, hoa sen, cỏ nến
-    const P = this.pond;
+    const pond = this.pond;
     for (let i = 0; i < 44; i++) {
-      const a = R() * 6.28;
-      const r = Math.sqrt(R()) * P.r * 0.86;
-      const x = P.x + Math.cos(a) * r;
-      const z = P.z + Math.sin(a) * r;
+      const angle = random() * 6.28;
+      const radius = Math.sqrt(random()) * pond.r * 0.86;
+      const x = pond.x + Math.cos(angle) * radius;
+      const z = pond.z + Math.sin(angle) * radius;
       if (this.pondDist(x, z) > -9) continue;
-      const s = 5 + R() * 9;
-      put('pad', x, z, s);
-      if (R() < 0.5) put('lotus', x + s * 0.12, z, 3.5 + R() * 3.5);
+      const size = 5 + random() * 9;
+      put('pad', x, z, size);
+      if (random() < 0.5) put('lotus', x + size * 0.12, z, 3.5 + random() * 3.5);
     }
     for (let i = 0; i < 130; i++) {
-      const a = R() * 6.28;
-      const r = P.r * (0.88 + R() * 0.3);
-      const x = P.x + Math.cos(a) * r;
-      const z = P.z + Math.sin(a) * r;
-      const pd = this.pondDist(x, z);
-      if (pd < -7 || pd > 5 || this.distTo(x, z) < 8) continue;
-      put('cattail', x, z, 9 + R() * 8);
+      const angle = random() * 6.28;
+      const radius = pond.r * (0.88 + random() * 0.3);
+      const x = pond.x + Math.cos(angle) * radius;
+      const z = pond.z + Math.sin(angle) * radius;
+      const pondDef = this.pondDist(x, z);
+      if (pondDef < -7 || pondDef > 5 || this.distTo(x, z) < 8) continue;
+      put('cattail', x, z, 9 + random() * 8);
     }
     // Bụi cây trong sân và vành ngoài
-    const B = this.box;
+    const box = this.box;
     for (let i = 0; i < 420; i++) {
-      const x = lerp(B.x0, B.x1, R());
-      const z = lerp(B.z0, B.z1, R());
-      if (!free(x, z, 34) || R() < 0.45) continue;
-      put('bush', x, z, 11 + R() * 11);
+      const x = lerp(box.x0, box.x1, random());
+      const z = lerp(box.z0, box.z1, random());
+      if (!free(x, z, 34) || random() < 0.45) continue;
+      put('bush', x, z, 11 + random() * 11);
     }
-    const per = 2 * (B.x1 - B.x0 + B.z1 - B.z0);
-    for (let t = 0; t < per; t += 11) {
-      let w = B.x1 - B.x0;
-      let h = B.z1 - B.z0;
+    const perimeter = 2 * (box.x1 - box.x0 + box.z1 - box.z0);
+    for (let t = 0; t < perimeter; t += 11) {
+      let width = box.x1 - box.x0;
+      let depth = box.z1 - box.z0;
       let x;
       let z;
-      let u = t;
-      if (u < w) [x, z] = [B.x0 + u, B.z0];
-      else if ((u -= w) < h) [x, z] = [B.x1, B.z0 + u];
-      else if ((u -= h) < w) [x, z] = [B.x1 - u, B.z1];
-      else [x, z] = [B.x0, B.z1 - (u - w)];
-      x += (R() - 0.5) * 9;
-      z += (R() - 0.5) * 9;
-      if (this.distTo(x, z) > 27) put('bush', x, z, 20 + R() * 15);
+      let along = t;
+      if (along < width) [x, z] = [box.x0 + along, box.z0];
+      else if ((along -= width) < depth) [x, z] = [box.x1, box.z0 + along];
+      else if ((along -= depth) < width) [x, z] = [box.x1 - along, box.z1];
+      else [x, z] = [box.x0, box.z1 - (along - width)];
+      x += (random() - 0.5) * 9;
+      z += (random() - 0.5) * 9;
+      if (this.distTo(x, z) > 27) put('bush', x, z, 20 + random() * 15);
     }
-    if (d.night)
-      for (let i = 0; i < N; i += 22) {
-        if (this.at(i).tun > 0.02) continue;
-        for (const o of [-15, 15]) {
-          const [x, z] = side(i, o);
+    if (def.night)
+      for (let i = 0; i < SAMPLE_COUNT; i += 22) {
+        if (this.at(i).tunnel > 0.02) continue;
+        for (const offset of [-15, 15]) {
+          const [x, z] = side(i, offset);
           if (this.distTo(x, z) < 12) continue;
-          put('lantern', x, z, 8 + R() * 3);
+          put('lantern', x, z, 8 + random() * 3);
         }
       }
     // Hộp quà, sao, vòng tăng tốc
-    const alt = (x, z, h) => this.surface(x, z) + h;
-    for (const f of [0.13, 0.36, 0.56, 0.78]) {
-      const i = f * N;
-      const H = 5.5;
-      for (const o of [-7.5, -2.5, 2.5, 7.5]) {
-        const oo = o * (this.at(i).hw < 12 ? 0.55 : 1);
-        const [x, z] = side(i, oo);
-        this.boxes.push({ x, z, y: alt(x, z, H), t: 0 });
+    const heightAbove = (x, z, height) => this.surface(x, z) + height;
+    for (const fraction of [0.13, 0.36, 0.56, 0.78]) {
+      const i = fraction * SAMPLE_COUNT;
+      const BOX_HEIGHT = 5.5;
+      for (const lane of [-7.5, -2.5, 2.5, 7.5]) {
+        const offset = lane * (this.at(i).halfWidth < 12 ? 0.55 : 1);
+        const [x, z] = side(i, offset);
+        this.boxes.push({ x, z, y: heightAbove(x, z, BOX_HEIGHT), t: 0 });
       }
     }
-    for (let c = 0; c < 12; c++) {
-      const i0 = (0.05 + c / 12) * N;
-      const o = (R() - 0.5) * 16;
+    for (let group = 0; group < 12; group++) {
+      const firstIndex = (0.05 + group / 12) * SAMPLE_COUNT;
+      const offset = (random() - 0.5) * 16;
       for (let j = 0; j < 5; j++) {
-        const q = this.at(i0 + j * 5);
-        const [x, z] = side(i0 + j * 5, (o * q.hw) / 17);
-        this.stars.push({ x, z, y: alt(x, z, 4.5 + Math.sin(j * 0.8) * 2.2), t: 0 });
+        const sample = this.at(firstIndex + j * 5);
+        const [x, z] = side(firstIndex + j * 5, (offset * sample.halfWidth) / 17);
+        this.stars.push({ x, z, y: heightAbove(x, z, 4.5 + Math.sin(j * 0.8) * 2.2), t: 0 });
       }
     }
-    const tm = (this.idxOfU(d.tunnel[0]) + this.idxOfU(d.tunnel[1])) / 2;
-    for (const i of [0.09 * N, tm, 0.47 * N, 0.66 * N, 0.88 * N]) {
-      const q = this.at(i);
-      const o = q.tun > 0.5 ? 0 : (R() - 0.5) * 14;
-      const [x, z] = side(i, o);
-      this.rings.push({ x, z, y: alt(x, z, q.tun > 0.5 ? 5.5 : 6 + R() * 3), yaw: q.yaw, r: 4.2 });
+    const tunnelMiddle = (this.indexOfU(def.tunnel[0]) + this.indexOfU(def.tunnel[1])) / 2;
+    for (const i of [
+      0.09 * SAMPLE_COUNT,
+      tunnelMiddle,
+      0.47 * SAMPLE_COUNT,
+      0.66 * SAMPLE_COUNT,
+      0.88 * SAMPLE_COUNT,
+    ]) {
+      const sample = this.at(i);
+      const offset = sample.tunnel > 0.5 ? 0 : (random() - 0.5) * 14;
+      const [x, z] = side(i, offset);
+      this.rings.push({
+        x,
+        z,
+        y: heightAbove(x, z, sample.tunnel > 0.5 ? 5.5 : 6 + random() * 3),
+        yaw: sample.yaw,
+        r: 4.2,
+      });
     }
   }
 }

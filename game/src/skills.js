@@ -4,117 +4,141 @@
 // start: chạy một lần lúc bấm. tick: chạy mỗi bước khi chiêu còn. ai(sim, r, straight): máy lái có nên dùng lúc này không.
 import { DT } from './sim.js';
 import { wrapAngle } from './track.js';
-const others = (sim, r, range) =>
-  sim.racers.filter((o) => o !== r && !o.finished && sim.dist(o, r) < range);
-const ahead = (r, o) => (o.x - r.x) * Math.sin(r.yaw) + (o.z - r.z) * Math.cos(r.yaw);
-const shove = (r, o, k) => {
-  const s = Math.sign(-(o.x - r.x) * Math.cos(o.yaw) + (o.z - r.z) * Math.sin(o.yaw)) || 1;
-  o.knock += s * k;
+const others = (sim, racer, range) =>
+  sim.racers.filter(
+    (other) => other !== racer && !other.finished && sim.dist(other, racer) < range,
+  );
+const ahead = (racer, other) =>
+  (other.x - racer.x) * Math.sin(racer.yaw) + (other.z - racer.z) * Math.cos(racer.yaw);
+const shove = (racer, other, strength) => {
+  const side =
+    Math.sign(
+      -(other.x - racer.x) * Math.cos(other.yaw) + (other.z - racer.z) * Math.sin(other.yaw),
+    ) || 1;
+  other.knock += side * strength;
 };
-export const HOP = 9;
-export const WAVE = 16;
-export const SPIKE = 3.6;
+export const HOP_HEIGHT = 9;
+export const WAVE_RADIUS = 16;
+export const SPIKE_RADIUS = 3.6;
 export const FIRE_LIFE = 3.5;
 export const SKILLS = {
   frog: {
-    t: 2.0,
-    pow: 23,
-    inv: true,
+    duration: 2.0,
+    power: 23,
+    invincible: true,
     ghost: true,
-    tick(sim, r) {
-      r.y += ((HOP * Math.PI) / this.t) * Math.cos(Math.PI * (1 - r.sk / this.t)) * DT;
+    tick(sim, racer) {
+      racer.y +=
+        ((HOP_HEIGHT * Math.PI) / this.duration) *
+        Math.cos(Math.PI * (1 - racer.skillTime / this.duration)) *
+        DT;
     },
-    ai: (sim, r, straight) => straight || others(sim, r, 25).some((o) => ahead(r, o) > 0),
+    ai: (sim, racer, straight) =>
+      straight || others(sim, racer, 25).some((other) => ahead(racer, other) > 0),
   },
   fox: {
-    t: 2.8,
-    pow: 20,
-    start(sim, r) {
-      r.fireT = 0;
+    duration: 2.8,
+    power: 20,
+    start(sim, racer) {
+      racer.fireTimer = 0;
     },
-    tick(sim, r) {
-      r.fireT -= DT;
-      if (r.fireT > 0) return;
-      r.fireT = 0.2;
+    tick(sim, racer) {
+      racer.fireTimer -= DT;
+      if (racer.fireTimer > 0) return;
+      racer.fireTimer = 0.2;
       sim.clouds.push({
         kind: 'fire',
-        x: r.x - Math.sin(r.yaw) * 3,
-        y: r.y,
-        z: r.z - Math.cos(r.yaw) * 3,
+        x: racer.x - Math.sin(racer.yaw) * 3,
+        y: racer.y,
+        z: racer.z - Math.cos(racer.yaw) * 3,
         t: FIRE_LIFE,
-        arm: FIRE_LIFE,
-        by: r,
+        armTime: FIRE_LIFE,
+        by: racer,
       });
     },
-    ai: (sim, r) => others(sim, r, 40).some((o) => ahead(r, o) < 0),
+    ai: (sim, racer) => others(sim, racer, 40).some((other) => ahead(racer, other) < 0),
   },
-  cat: { t: 1.6, pow: 24, steer: 0.45, ai: (sim, r, straight, far) => far },
+  cat: {
+    duration: 1.6,
+    power: 24,
+    steer: 0.45,
+    ai: (sim, racer, straight, longStraight) => longStraight,
+  },
   rabbit: {
-    t: 2.0,
-    pow: 18,
+    duration: 2.0,
+    power: 18,
     escape: true,
-    start(sim, r) {
-      r.spin = r.slow = 0;
-      r.speed = Math.max(r.speed, r.vmax + this.pow);
+    start(sim, racer) {
+      racer.spin = racer.slow = 0;
+      racer.speed = Math.max(racer.speed, racer.maxSpeed + this.power);
     },
-    ai: (sim, r, straight) => straight || r.spin > 0 || r.slow > 0,
+    ai: (sim, racer, straight) => straight || racer.spin > 0 || racer.slow > 0,
   },
   owl: {
-    t: 4.5,
-    pow: 9,
-    inv: true,
+    duration: 4.5,
+    power: 9,
+    invincible: true,
     hidden: true,
-    start(sim, r) {
-      for (const s of sim.shots)
-        if (s.tgt === r) {
-          s.tgt = null;
-          s.home = false;
-          s.t = Math.min(s.t, 1.5);
+    start(sim, racer) {
+      for (const shot of sim.shots)
+        if (shot.target === racer) {
+          shot.target = null;
+          shot.homing = false;
+          shot.t = Math.min(shot.t, 1.5);
         }
     },
-    ai: (sim, r, straight) => straight || sim.shots.some((s) => s.tgt === r),
+    ai: (sim, racer, straight) => straight || sim.shots.some((shot) => shot.target === racer),
   },
   hedgehog: {
-    t: 3.0,
-    pow: 13,
-    inv: true,
-    start(sim, r) {
-      r.skHit = new Set();
+    duration: 3.0,
+    power: 13,
+    invincible: true,
+    start(sim, racer) {
+      racer.skillHits = new Set();
     },
-    tick(sim, r) {
-      for (const o of others(sim, r, SPIKE)) {
-        if (r.skHit.has(o) || o.inv > 0) continue;
-        r.skHit.add(o);
-        if (sim.hit(o, r, 'spike')) shove(r, o, 22);
+    tick(sim, racer) {
+      for (const other of others(sim, racer, SPIKE_RADIUS)) {
+        if (racer.skillHits.has(other) || other.invincibleTime > 0) continue;
+        racer.skillHits.add(other);
+        if (sim.hit(other, racer, 'spike')) shove(racer, other, 22);
       }
     },
-    ai: (sim, r) => others(sim, r, 16).length > 0,
+    ai: (sim, racer) => others(sim, racer, 16).length > 0,
   },
   duck: {
-    t: 3.2,
-    pow: 21,
-    start(sim, r) {
-      for (const o of others(sim, r, WAVE))
-        if (o.inv <= 0) {
-          shove(r, o, 26);
-          sim.emit('push', { r: o, by: r });
+    duration: 3.2,
+    power: 21,
+    start(sim, racer) {
+      for (const other of others(sim, racer, WAVE_RADIUS))
+        if (other.invincibleTime <= 0) {
+          shove(racer, other, 26);
+          sim.emit('push', { racer: other, by: racer });
         }
-      const keep = (s) => s.by === r || sim.dist(s, r) > WAVE;
+      const keep = (shot) => shot.by === racer || sim.dist(shot, racer) > WAVE_RADIUS;
       sim.shots = sim.shots.filter(keep);
       sim.clouds = sim.clouds.filter(keep);
     },
-    ai: (sim, r) => others(sim, r, WAVE).length > 0,
+    ai: (sim, racer) => others(sim, racer, WAVE_RADIUS).length > 0,
   },
-  panda: { t: 5.5, pow: 9, keep: true, ai: (sim, r, straight, far) => far },
+  panda: {
+    duration: 5.5,
+    power: 9,
+    keep: true,
+    ai: (sim, racer, straight, longStraight) => longStraight,
+  },
 };
-export const skillOf = (r) => SKILLS[r.def.id];
-export const active = (r) => (r.sk > 0 ? skillOf(r) : null);
-export const hidden = (r) => !!active(r)?.hidden;
+export const skillOf = (racer) => SKILLS[racer.def.id];
+export const activeSkill = (racer) => (racer.skillTime > 0 ? skillOf(racer) : null);
+export const isHidden = (racer) => !!activeSkill(racer)?.hidden;
 // Máy lái: đợi đúng lúc, nhưng quá 8 giây thì dùng luôn khi đường thẳng
-export function aiSkill(sim, r, err) {
-  r.skWait += DT;
-  const T = sim.track;
-  const straight = Math.abs(err) < 0.1;
-  const far = straight && Math.abs(wrapAngle(T.at(r.idx + 60 / T.ds).yaw - r.yaw)) < 0.3;
-  return sim.R() < 0.03 && (skillOf(r).ai(sim, r, straight, far) || (r.skWait > 8 && straight));
+export function shouldUseSkill(sim, racer, error) {
+  racer.skillWait += DT;
+  const track = sim.track;
+  const straight = Math.abs(error) < 0.1;
+  const longStraight =
+    straight && Math.abs(wrapAngle(track.at(racer.idx + 60 / track.spacing).yaw - racer.yaw)) < 0.3;
+  return (
+    sim.random() < 0.03 &&
+    (skillOf(racer).ai(sim, racer, straight, longStraight) || (racer.skillWait > 8 && straight))
+  );
 }

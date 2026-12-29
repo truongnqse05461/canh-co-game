@@ -38,11 +38,11 @@ for (const [ten, tl] of Object.entries(TI_LE)) {
     e = [];
   for (let i = 0; i < n; i++) v.set(pos.getElement(i, e), i * 3);
   if (n > 65535) throw new Error(ten + ': quá nhiều đỉnh');
-  ra[ten] = { v: n, i: ix.length, l: [] };
+  ra[ten] = { vertexCount: n, indexCount: ix.length, levels: [] };
   const s = [];
   for (const r of tl) {
     const [o, sai] = MS.simplify(ix, v, 3, Math.floor((ix.length * r) / 3) * 3, 0.1, []);
-    ra[ten].l.push([
+    ra[ten].levels.push([
       o.length,
       Buffer.from(
         ME.encodeIndexBuffer(new Uint8Array(Uint16Array.from(o).buffer), o.length, 2),

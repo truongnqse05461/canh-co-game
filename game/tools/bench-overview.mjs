@@ -1,9 +1,7 @@
 // Đo game khi đang đua: FPS, số tam giác, lượt vẽ, GPU, VRAM ở vài độ phân giải. Chạy lúc GPU không bận việc khác.
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
-const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
-    'playwright-core',
-  ),
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright-core'),
   url = process.argv[2] || 'http://127.0.0.1:5199/';
 const smi = () =>
     execFileSync(

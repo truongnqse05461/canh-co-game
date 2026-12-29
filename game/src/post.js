@@ -6,12 +6,12 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { FXAAPass } from 'three/addons/postprocessing/FXAAPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 export class Post {
-  constructor(r, scene, cam) {
-    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
-    this.c = new EffectComposer(r, rt);
-    this.rp = new RenderPass(scene, cam);
+  constructor(renderer, scene, camera) {
+    const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
+    this.composer = new EffectComposer(renderer, target);
+    this.renderPass = new RenderPass(scene, camera);
     this.bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.28, 0.5, 0.92);
-    this.fx = new ShaderPass({
+    this.screenPass = new ShaderPass({
       uniforms: {
         tDiffuse: { value: null },
         b: { value: 0 },
@@ -24,26 +24,26 @@ export class Post {
     void main(){vec2 d=u-vec2(.5,.48);float r=length(d*vec2(asp,1.));vec3 c=vec3(0.);if(b>.01){for(int i=0;i<8;i++)c+=texture2D(tDiffuse,u-d*float(i)/8.*b*.13*smoothstep(.16,.8,r)).rgb;c/=8.;float a=atan(d.y,d.x)*26.;float k=h(floor(a)+floor(t*16.));c+=smoothstep(.86,1.,k)*smoothstep(.42,.85,r)*b*.4*(1.-abs(fract(a)-.5)*2.);}else c=texture2D(tDiffuse,u).rgb;
     float g=dot(c,vec3(.3,.59,.11));c=mix(vec3(g),c,1.12-hurt*.9);c*=1.-smoothstep(.62,1.25,r)*.32;gl_FragColor=vec4(c,1.);}`,
     });
-    this.c.addPass(this.rp);
-    this.c.addPass(this.bloom);
-    this.c.addPass(this.fx);
-    this.c.addPass(new OutputPass());
+    this.composer.addPass(this.renderPass);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(this.screenPass);
+    this.composer.addPass(new OutputPass());
     this.fxaa = new FXAAPass();
     this.fxaa.enabled = false;
-    this.c.addPass(this.fxaa);
+    this.composer.addPass(this.fxaa);
   }
-  quality(L) {
-    this.bloom.enabled = L.bloom;
-    this.fxaa.enabled = L.fxaa;
-    for (const t of [this.c.renderTarget1, this.c.renderTarget2])
-      if (t.samples !== L.msaa) {
-        t.samples = L.msaa;
-        t.dispose();
+  quality(level) {
+    this.bloom.enabled = level.bloom;
+    this.fxaa.enabled = level.fxaa;
+    for (const target of [this.composer.renderTarget1, this.composer.renderTarget2])
+      if (target.samples !== level.msaa) {
+        target.samples = level.msaa;
+        target.dispose();
       }
   }
-  size(w, h, p) {
-    this.c.setPixelRatio(p);
-    this.c.setSize(w, h);
-    this.fx.uniforms.asp.value = w / h;
+  size(width, height, pixelRatio) {
+    this.composer.setPixelRatio(pixelRatio);
+    this.composer.setSize(width, height);
+    this.screenPass.uniforms.asp.value = width / height;
   }
 }

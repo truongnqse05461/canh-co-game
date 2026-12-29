@@ -1,18 +1,18 @@
 // Hạt, vệt khói, bong bóng, bom phấn: tất cả dùng hồ (pool) để không cấp phát trong lúc chơi
 import * as THREE from 'three';
-const N = 2600;
-const C = new THREE.Color();
-export class FX {
+const MAX_PARTICLES = 2600;
+const scratchColor = new THREE.Color();
+export class ParticleSystem {
   constructor(scene) {
     this.scene = scene;
-    const g = new THREE.BufferGeometry();
-    this.p = new Float32Array(N * 3);
-    this.c = new Float32Array(N * 4);
-    this.s = new Float32Array(N * 2);
-    g.setAttribute('position', new THREE.BufferAttribute(this.p, 3));
-    g.setAttribute('col', new THREE.BufferAttribute(this.c, 4));
-    g.setAttribute('sz', new THREE.BufferAttribute(this.s, 2));
-    const m = new THREE.ShaderMaterial({
+    const geometry = new THREE.BufferGeometry();
+    this.positions = new Float32Array(MAX_PARTICLES * 3);
+    this.colors = new Float32Array(MAX_PARTICLES * 4);
+    this.sizes = new Float32Array(MAX_PARTICLES * 2);
+    geometry.setAttribute('position', new THREE.BufferAttribute(this.positions, 3));
+    geometry.setAttribute('col', new THREE.BufferAttribute(this.colors, 4));
+    geometry.setAttribute('sz', new THREE.BufferAttribute(this.sizes, 2));
+    const material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       uniforms: { h: { value: 900 } },
@@ -26,19 +26,19 @@ export class FX {
         else{a=smoothstep(.14,.04,abs(r-.82));q*=1.4;}
         if(a*c.a<.01)discard;gl_FragColor=vec4(q,a*c.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`,
     });
-    this.pts = new THREE.Points(g, m);
-    this.pts.frustumCulled = false;
-    this.pts.renderOrder = 5;
-    scene.add(this.pts);
-    this.mat = m;
-    this.L = Array.from({ length: N }, () => ({ t: 0 }));
-    this.i = 0;
+    this.mesh = new THREE.Points(geometry, material);
+    this.mesh.frustumCulled = false;
+    this.mesh.renderOrder = 5;
+    scene.add(this.mesh);
+    this.material = material;
+    this.particles = Array.from({ length: MAX_PARTICLES }, () => ({ t: 0 }));
+    this.next = 0;
     this.trails = [];
   }
-  add(x, y, z, o) {
-    const l = this.L[this.i];
+  add(x, y, z, options) {
+    const particle = this.particles[this.next];
     Object.assign(
-      l,
+      particle,
       {
         x,
         y,
@@ -46,54 +46,56 @@ export class FX {
         vx: 0,
         vy: 0,
         vz: 0,
-        g: 0,
+        gravity: 0,
         drag: 1,
         t: 1,
         life: 1,
-        s0: 1,
-        s1: 1,
-        k: 0,
-        a: 1,
+        startSize: 1,
+        endSize: 1,
+        shape: 0,
+        alpha: 1,
         color: '#fff',
       },
-      o,
+      options,
     );
-    l.t = l.life;
-    C.set(l.color);
-    l.r = C.r;
-    l.gg = C.g;
-    l.b = C.b;
-    this.i = (this.i + 1) % N;
+    particle.t = particle.life;
+    scratchColor.set(particle.color);
+    particle.red = scratchColor.r;
+    particle.green = scratchColor.g;
+    particle.blue = scratchColor.b;
+    this.next = (this.next + 1) % MAX_PARTICLES;
   }
-  burst(x, y, z, n, sp, o) {
-    for (let i = 0; i < n; i++) {
-      const a = Math.random() * 6.283;
-      const u = Math.random() * 2 - 1;
-      const r = Math.sqrt(1 - u * u);
-      const v = sp * (0.4 + Math.random() * 0.8);
-      const col = Array.isArray(o.color) ? o.color[i % o.color.length] : o.color;
+  burst(x, y, z, count, speed, options) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * 6.283;
+      const up = Math.random() * 2 - 1;
+      const radius = Math.sqrt(1 - up * up);
+      const velocity = speed * (0.4 + Math.random() * 0.8);
+      const color = Array.isArray(options.color)
+        ? options.color[i % options.color.length]
+        : options.color;
       this.add(x, y, z, {
-        ...o,
-        color: col,
-        vx: Math.cos(a) * r * v + (o.vx || 0),
-        vy: u * v + (o.vy || 0),
-        vz: Math.sin(a) * r * v + (o.vz || 0),
-        life: (o.life || 1) * (0.6 + Math.random() * 0.6),
+        ...options,
+        color: color,
+        vx: Math.cos(angle) * radius * velocity + (options.vx || 0),
+        vy: up * velocity + (options.vy || 0),
+        vz: Math.sin(angle) * radius * velocity + (options.vz || 0),
+        life: (options.life || 1) * (0.6 + Math.random() * 0.6),
       });
     }
   }
-  trail(color, width = 0.16, n = 34) {
-    const g = new THREE.BufferGeometry();
-    const p = new Float32Array(n * 6);
-    const a = new Float32Array(n * 2);
-    const ix = [];
-    for (let i = 0; i < n - 1; i++)
-      ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setAttribute('al', new THREE.BufferAttribute(a, 1));
-    g.setIndex(ix);
-    for (let i = 0; i < n; i++) a[i * 2] = a[i * 2 + 1] = (1 - i / n) ** 1.5;
-    const m = new THREE.ShaderMaterial({
+  trail(color, width = 0.16, length = 34) {
+    const geometry = new THREE.BufferGeometry();
+    const positions = new Float32Array(length * 6);
+    const alphas = new Float32Array(length * 2);
+    const indices = [];
+    for (let i = 0; i < length - 1; i++)
+      indices.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+    geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geometry.setAttribute('al', new THREE.BufferAttribute(alphas, 1));
+    geometry.setIndex(indices);
+    for (let i = 0; i < length; i++) alphas[i * 2] = alphas[i * 2 + 1] = (1 - i / length) ** 1.5;
+    const material = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
       side: 2,
@@ -103,66 +105,66 @@ export class FX {
       fragmentShader:
         'uniform vec3 c;uniform float o;varying float a;void main(){gl_FragColor=vec4(c,a*o);\n#include <colorspace_fragment>\n}',
     });
-    const mesh = new THREE.Mesh(g, m);
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     mesh.renderOrder = 4;
     this.scene.add(mesh);
-    const t = { mesh, n, w: width, pts: [] };
+    const t = { mesh, length, width: width, points: [] };
     this.trails.push(t);
     return t;
   }
-  pushTrail(t, x, y, z, o, w = 1) {
-    const P = t.pts;
-    P.unshift([x, y, z]);
-    if (P.length > t.n) P.pop();
-    const A = t.mesh.geometry.attributes.position;
-    const a = A.array;
-    for (let i = 0; i < t.n; i++) {
-      const q = P[Math.min(i, P.length - 1)];
-      const ww = t.w * w * (1 - (i / t.n) * 0.5);
-      a[i * 6] = q[0];
-      a[i * 6 + 1] = q[1] + ww;
-      a[i * 6 + 2] = q[2];
-      a[i * 6 + 3] = q[0];
-      a[i * 6 + 4] = q[1] - ww;
-      a[i * 6 + 5] = q[2];
+  pushTrail(trail, x, y, z, opacity, widthScale = 1) {
+    const points = trail.points;
+    points.unshift([x, y, z]);
+    if (points.length > trail.length) points.pop();
+    const attribute = trail.mesh.geometry.attributes.position;
+    const positions = attribute.array;
+    for (let i = 0; i < trail.length; i++) {
+      const point = points[Math.min(i, points.length - 1)];
+      const halfWidth = trail.width * widthScale * (1 - (i / trail.length) * 0.5);
+      positions[i * 6] = point[0];
+      positions[i * 6 + 1] = point[1] + halfWidth;
+      positions[i * 6 + 2] = point[2];
+      positions[i * 6 + 3] = point[0];
+      positions[i * 6 + 4] = point[1] - halfWidth;
+      positions[i * 6 + 5] = point[2];
     }
-    A.needsUpdate = true;
-    t.mesh.material.uniforms.o.value = o;
+    attribute.needsUpdate = true;
+    trail.mesh.material.uniforms.o.value = opacity;
   }
-  update(dt, H) {
-    this.mat.uniforms.h.value = H;
-    const { p, c, s } = this;
-    for (let i = 0; i < N; i++) {
-      const l = this.L[i];
-      if (l.t <= 0) {
-        c[i * 4 + 3] = 0;
+  update(delta, pointScale) {
+    this.material.uniforms.h.value = pointScale;
+    const { positions, colors, sizes } = this;
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const particle = this.particles[i];
+      if (particle.t <= 0) {
+        colors[i * 4 + 3] = 0;
         continue;
       }
-      l.t -= dt;
-      const d = Math.exp(-l.drag * dt);
-      l.vx *= d;
-      l.vy = l.vy * d - l.g * dt;
-      l.vz *= d;
-      l.x += l.vx * dt;
-      l.y += l.vy * dt;
-      l.z += l.vz * dt;
-      const u = Math.max(0, l.t / l.life);
-      p[i * 3] = l.x;
-      p[i * 3 + 1] = l.y;
-      p[i * 3 + 2] = l.z;
-      c[i * 4] = l.r;
-      c[i * 4 + 1] = l.gg;
-      c[i * 4 + 2] = l.b;
-      c[i * 4 + 3] = l.a * Math.min(1, u * 2.2);
-      s[i * 2] = l.s0 + (l.s1 - l.s0) * (1 - u);
-      s[i * 2 + 1] = l.k;
+      particle.t -= delta;
+      const damping = Math.exp(-particle.drag * delta);
+      particle.vx *= damping;
+      particle.vy = particle.vy * damping - particle.gravity * delta;
+      particle.vz *= damping;
+      particle.x += particle.vx * delta;
+      particle.y += particle.vy * delta;
+      particle.z += particle.vz * delta;
+      const remaining = Math.max(0, particle.t / particle.life);
+      positions[i * 3] = particle.x;
+      positions[i * 3 + 1] = particle.y;
+      positions[i * 3 + 2] = particle.z;
+      colors[i * 4] = particle.red;
+      colors[i * 4 + 1] = particle.green;
+      colors[i * 4 + 2] = particle.blue;
+      colors[i * 4 + 3] = particle.alpha * Math.min(1, remaining * 2.2);
+      sizes[i * 2] = particle.startSize + (particle.endSize - particle.startSize) * (1 - remaining);
+      sizes[i * 2 + 1] = particle.shape;
     }
-    const A = this.pts.geometry.attributes;
-    A.position.needsUpdate = A.col.needsUpdate = A.sz.needsUpdate = true;
+    const attributes = this.mesh.geometry.attributes;
+    attributes.position.needsUpdate = attributes.col.needsUpdate = attributes.sz.needsUpdate = true;
   }
   dispose() {
-    this.scene.remove(this.pts);
+    this.scene.remove(this.mesh);
     this.trails.forEach((t) => {
       this.scene.remove(t.mesh);
       t.mesh.geometry.dispose();

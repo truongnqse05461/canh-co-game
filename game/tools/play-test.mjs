@@ -2,9 +2,7 @@
 // Dùng: node game/tools/play-test.mjs [url] [thư mục ảnh] [chế độ race|time|tour] [số vòng]
 import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
-const { chromium } = createRequire(new URL('../package.json', import.meta.url))(
-  'playwright-core',
-);
+const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright-core');
 const [url = 'http://127.0.0.1:5199/', out = 'work/play', mode = 'race', laps = '1'] =
   process.argv.slice(2);
 mkdirSync(out, { recursive: true });

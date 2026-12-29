@@ -11,7 +11,7 @@ Ghi ngày 25/12/2026. Số liệu thô từng lần gen: [generation-log.csv](ge
 5. **Cài đúng bản phần mềm quan trọng ngang card mạnh.** Đổi một bản PyTorch, cùng card, tốc độ vẽ tăng gần 4 lần.
 6. **VRAM 12 GB đủ, nhưng RAM 32 GB hơi chật.** Có lúc máy chỉ còn trống 2,1 GB RAM. Nếu nâng cấp, tôi sẽ thêm RAM lên 64 GB trước khi đổi card.
 7. **AI không làm hết.** Cỏ, nước, trời, hiệu ứng, luật chơi, giao diện đều là code. Đây mới là phần làm khung hình trông giống video.
-8. **Coi chừng giấy phép.** Qwen-Image 2.1 và YuE 2 không cho dùng thương mại. Muốn bán game thì phải thay hai model này.
+8. **Coi chừng giấy phép.** Qwen-Image 2.1 và YuE 2 không cho dùng thương mại. Muốn bán game thì phải thay hai model này. Đã thử thay Qwen-Image 2.1 bằng bản 2512 và Edit 2511: dùng được, xem [phần D](#d-thử-model-bán-được-qwen-image-2512-và-edit-2511).
 9. **Phải nhìn lại từng nhân vật.** Lần vẽ đầu, con vịt ra quá giống một nhân vật nổi tiếng nên tôi phải đổi trang phục.
 
 ## A. Game trong bài post
@@ -188,3 +188,84 @@ Ba dòng này khác số bước và khác cách tô màu, nên chỉ so đượ
 | H100 | 20 bước/giây | Công bố | Cùng nguồn |
 
 Bài báo đo trên đoạn âm thanh dài hơn (model tạo tối đa 47 giây), nên không so trực tiếp với số của máy này.
+
+## D. Thử model bán được: Qwen-Image 2512 và Edit 2511
+
+Ghi ngày 30/12/2026. Mục đích: bỏ Qwen-Image 2.1 (cấm dùng thương mại) để bán được game. Mới thử trên cáo, cú và vài ảnh 2D. **Tài nguyên trong game chưa đổi.**
+
+![Bên trái: bản đang dùng trong game. Bên phải: bản mới](images/qwen-2512-trial.jpg)
+
+*Trái: bản đang dùng. Phải: bản mới, vẽ bằng 2512, tô bằng Edit 2511.*
+
+### Kết luận
+
+1. **Thay được.** Máy bay và phi công cáo đi trọn chuỗi, chất lượng ngang hoặc hơn bản cũ. Phi công gắn xương được ngay.
+2. **Cần hai model, không phải một.** 2512 chỉ vẽ từ chữ. Bước tô màu phải nhìn ảnh mẫu nên cần thêm Edit 2511.
+3. **Chậm hơn.** Vẽ chậm khoảng 4 lần, làm một model 3D lâu hơn khoảng 1,2–1,3 lần.
+4. **Chưa đủ để bán khắp thế giới.** Bước dựng khối vẫn là Hunyuan3D 2.1, giấy phép không cho dùng cả sản phẩm tạo ra ở EU, Anh và Hàn Quốc.
+
+### Số đo trên RTX 3060 12 GB
+
+Mỗi model lớn nặng khoảng 20,5 GB, chạy với LoRA Lightning 8 bước, CFG 1.
+
+| Việc | Bản cũ (2.1 Turbo) | Bản mới |
+|---|---|---|
+| Ảnh 1024×1024 | 10–13 giây | 44–50 giây, có lần 69–82 giây |
+| Icon 512×512 | 2,5–5 giây | 36 giây |
+| Ảnh bìa 1536×864 | Không so | 52 giây |
+| Tô 6 góc | 84 giây | 82–135 giây, tờ ảnh 1248×832 thay vì 1536×1024 |
+| Một model 3D có màu | 188 giây | Khoảng 230–245 giây, chưa tính khởi động lại ComfyUI giữa các bước |
+
+Phần lớn thời gian của bản mới gồm cả nạp model, vì tôi khởi động lại ComfyUI giữa các bước để giữ bộ nhớ. Tải model hết khoảng 52 GB ổ đĩa.
+
+### Kỹ thuật hiệu quả
+
+| Kỹ thuật | Kết quả |
+|---|---|
+| Mã hóa ảnh tham chiếu đúng cỡ ảnh ra | Hết bị vẽ thu nhỏ còn 82%; độ khớp từ 0,41–0,98 lên 0,98–0,99 |
+| Đặt ảnh mẫu vào ô thứ 6 của tờ xám | Màu và chi tiết sát mẫu hơn, ví dụ buồng lái tối đúng như mẫu |
+| Nói thẳng "tô màu lại, không góc nào được để trắng hay xám" | Tô đủ cả 5 góc trong 6/6 lần thử. Lời nhắc cũ để sót góc trong 3/3 lần ở chuỗi mới |
+| Đo thêm phần diện tích đã có màu | Bắt được lỗi quên tô mà điểm khớp bỏ lọt |
+| Tả thứ muốn có, không tả thứ muốn bỏ | "Mũi tròn kín", "bụng trơn" bỏ được cánh quạt và bánh xe; "không cánh quạt" bị lờ đi |
+| Vẽ nhân vật kiểu đồ chơi nhựa trơn, nhìn ngang tầm mắt | Khối 3D ra mặt thẳng, đuôi gọn |
+| Đưa nền ảnh mẫu về trắng 255, chỉ giữ mảng lớn nhất | Lần dựng lại không còn tấm sàn dưới chân cáo |
+| Vẽ icon trên nền trắng, viền nâu đậm rồi cắt nền | Thay cho nền trong suốt mà 2512 không xuất được |
+| Tách dựng khối, tạo lưới, tô màu, dán màu thành từng lượt ComfyUI | Hai model lớn không cùng nằm trong bộ nhớ |
+
+### Kỹ thuật thất bại
+
+| Đã thử | Vì sao hỏng |
+|---|---|
+| Tin điểm khớp 0,99 | Điểm này so viền là chính. Độ xám chỉ so giữa các góc với nhau, nên cả 5 góc cùng xám vẫn được 0,99. **`pipeline/gen.py` đang có lỗ hổng này** |
+| Ảnh mẫu cáo lông thật, nụ cười nhếch | Dựng khối ra mặt ngửa lên trời, lông vỡ vụn ở cả 3 seed. Mặt cũng hơi giống cáo trong phim nổi tiếng |
+| Icon trên nền hồng để dễ cắt | Nền bị loang màu, cắt không sạch |
+| Bỏ Lightning, chạy 20 bước CFG 4 | 338 giây, màu tối hơn |
+| Dựng khối và tô trong cùng một lượt | Ổ C tụt quá mức an toàn, phải dừng |
+
+### Bộ nhớ và ổ C
+
+- **Ổ C tụt dù model nằm ở ổ D.** Bộ nhớ card cũng tính vào hạn mức bộ nhớ ảo của Windows. Hết hạn mức thì Windows nới file tráo đổi trên ổ C, mỗi lần chừng 8 GB.
+- Ổ C đang trống 22 GB, lúc chạy ổn định còn 12–14 GB. Thấp nhất ghi được là 6,2 GB, ngay trước khi bộ canh tự tắt ComfyUI; sau đó ổ C trả lại đủ.
+- Cờ ComfyUI đã dùng: `--disable-pinned-memory --fast-disk --reserve-vram 5`.
+- Trước khi sinh hàng loạt nên dọn ổ C cho trống khoảng 40 GB, hoặc chuyển file tráo đổi sang ổ D.
+
+### Giấy phép khi bán game
+
+Đây là phần tôi đọc từ giấy phép, không phải tư vấn pháp lý.
+
+| Model | Bán được không |
+|---|---|
+| Qwen-Image 2.1 | Không, chỉ phi thương mại |
+| Qwen-Image 2512, Edit 2511, LoRA Lightning, Qwen2.5-VL-7B | Được, Apache 2.0 |
+| Hunyuan3D 2.1 | Được, **trừ EU, Anh, Hàn Quốc**, tính cả model 3D nó tạo ra. Trên 1 triệu người dùng/tháng phải xin phép |
+| ACE-Step 1.5 | Được, MIT |
+| Stable Audio Open 1.0 | Được, miễn phí khi doanh thu dưới 1 triệu USD/năm |
+
+Muốn bán khắp thế giới thì phải thay bước dựng khối. Hai ứng viên giấy phép MIT, **chưa thử**: TripoSG (7,9 GB) và TRELLIS.2 (16–19 GB, tài liệu ghi cần 24 GB VRAM, bản gốc còn dùng thư viện có giấy phép riêng).
+
+### Chưa làm
+
+- Mới đi trọn chuỗi với 2 trong 22 model, mỗi model một bản đạt. Chưa biết tỉ lệ phải làm lại.
+- Chưa đưa bản mới vào game, chưa xem phi công ngồi trong buồng lái mới.
+- Đuôi cáo mới còn một vệt đen nhỏ. Ảnh bìa mới vẫn vẽ máy bay có cánh quạt và bánh xe.
+- Cần người xem lại từng nhân vật có giống nhân vật nổi tiếng nào không.

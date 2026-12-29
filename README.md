@@ -106,7 +106,7 @@ node game/tools/ui-test.mjs                                       # cài đặt,
 node game/tools/bench-overview.mjs                                             # FPS, GPU, VRAM
 node game/tools/bench-frame-cost.mjs Cao=http://127.0.0.1:5199/?q=2 Thấp=http://127.0.0.1:5199/?q=0   # GPU, CPU mỗi khung
 node game/tools/bench-hitches.mjs                                            # tìm khung khựng
-node game/tools/auto-quality-test.mjs http://127.0.0.1:5199/ dua              # chế độ đồ họa Tự động
+node game/tools/auto-quality-test.mjs http://127.0.0.1:5199/ race             # chế độ đồ họa Tự động
 node game/tools/build-lod.mjs                                             # chạy lại sau khi sinh lại bụi cây, đạo cụ
 ```
 

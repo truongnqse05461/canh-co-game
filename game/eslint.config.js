@@ -5,7 +5,7 @@ export default [
   { ignores: ['dist/', 'public/'] },
   js.configs.recommended,
   {
-    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    languageOptions: { globals: { ...globals.browser, ...globals.node, __g: 'readonly' } },
     rules: {
       'one-var': ['error', 'never'],
     },

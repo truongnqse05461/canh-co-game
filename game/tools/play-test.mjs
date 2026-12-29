@@ -1,141 +1,138 @@
 // Chơi thử như người thật: bấm chuột qua các màn, lái bằng phím mũi tên, về đích, xem kết quả.
 // Dùng: node game/tools/play-test.mjs [url] [thư mục ảnh] [chế độ race|time|tour] [số vòng]
-import { createRequire } from 'module';
 import { mkdirSync } from 'fs';
-const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright-core');
-const [url = 'http://127.0.0.1:5199/', out = 'work/play', mode = 'race', laps = '1'] =
+import { DEFAULT_URL, launchBrowser, openPage, sleep, waitForGame } from './browser.mjs';
+
+const [url = DEFAULT_URL, outputDir = 'work/play', mode = 'race', laps = '1'] =
   process.argv.slice(2);
-mkdirSync(out, { recursive: true });
-const b = await chromium.launch({
-    channel: 'chrome',
-    headless: true,
-    args: [
-      '--use-angle=d3d11',
-      '--ignore-gpu-blocklist',
-      '--mute-audio',
-      '--autoplay-policy=no-user-gesture-required',
-    ],
-  }),
-  p = await b.newPage({ viewport: { width: 1280, height: 750 } });
-const err = [];
-p.on('console', (m) => m.type() === 'error' && err.push(m.text().slice(0, 300)));
-p.on('pageerror', (e) => err.push('LỖI ' + e.message));
-const shot = (n) => p.screenshot({ path: `${out}/${mode}-${n}.jpg`, type: 'jpeg', quality: 88 }),
-  st = () => p.evaluate(() => __g.G.state);
-await p.goto(`${url}?laps=${laps}`);
-await p.waitForFunction('window.__g', null, { timeout: 60000 });
-await p.waitForTimeout(400);
-await shot('0-bia');
-await p.keyboard.press('Enter');
-await p.waitForTimeout(1500);
-await shot('1-menu');
-await p.click(`[data-m=${mode}]`);
-await p.waitForTimeout(700);
-await shot('2-chon-may-bay');
-await p.click('.pick button:nth-child(2)');
-await p.waitForTimeout(900);
-await shot('3-chon-cao');
-if (mode !== 'tour') {
-  await p.click('#ok');
-  await p.waitForTimeout(400);
-  await shot('4-duong-dua');
+const MAX_RACE_MS = 150000;
+
+mkdirSync(outputDir, { recursive: true });
+const browser = await launchBrowser(['--autoplay-policy=no-user-gesture-required']);
+const { page, errors } = await openPage(browser, { viewport: { width: 1280, height: 750 } });
+
+const takeShot = (name) =>
+  page.screenshot({ path: `${outputDir}/${mode}-${name}.jpg`, type: 'jpeg', quality: 88 });
+const readState = () => page.evaluate(() => __g.game.state);
+
+async function openRace() {
+  await page.goto(`${url}?laps=${laps}`);
+  await waitForGame(page);
+  await sleep(400);
+  await takeShot('0-title');
+  await page.keyboard.press('Enter');
+  await sleep(1500);
+  await takeShot('1-menu');
+  await page.click(`[data-m=${mode}]`);
+  await sleep(700);
+  await takeShot('2-plane-select');
+  await page.click('.pick button:nth-child(2)');
+  await sleep(900);
+  await takeShot('3-second-plane');
+  if (mode !== 'tour') {
+    await page.click('#ok');
+    await sleep(400);
+    await takeShot('4-track-select');
+  }
+  await page.click('#ok');
+  await sleep(700);
+  await takeShot('5-intro');
+  await skipIntro();
 }
-await p.click('#ok');
-await p.waitForTimeout(700);
-await shot('5-gioi-thieu');
-await p.keyboard.press('Space');
-await p.waitForTimeout(600);
-const stages = mode === 'tour' ? 2 : 1,
-  kq = [],
-  phim = new Set();
-for (let ch = 1; ch <= stages; ch++) {
-  if (ch > 1) {
-    await p.click('.res .pri');
-    await p.waitForTimeout(900);
-    await shot('8-chang-2');
-    await p.keyboard.press('Space');
-    await p.waitForTimeout(600);
-  }
-  // Lái bằng phím: đọc hướng tới điểm phía trước giống mắt người chơi rồi nhấn phím tương ứng
-  const held = {},
-    hold = async (k, v) => {
-      if (!!held[k] !== v) {
-        held[k] = v;
-        await p.keyboard[v ? 'down' : 'up'](k);
-      }
+
+async function skipIntro() {
+  await page.keyboard.press('Space');
+  await sleep(600);
+}
+
+// Những gì người chơi nhìn thấy: hướng tới đoạn đường phía trước, độ cao, bảo bối, mục tiêu
+const observe = () =>
+  page.evaluate(() => {
+    const { sim } = __g;
+    const { track } = __g.world;
+    const { player } = sim;
+    const ahead = track.at(player.idx + 20);
+    const turn = Math.atan2(ahead.x - player.x, ahead.z - player.z) - player.yaw;
+    return {
+      turn: Math.atan2(Math.sin(turn), Math.cos(turn)),
+      height: player.y - track.surface(player.x, player.z),
+      hasItem: !!player.item,
+      skill: player.skill,
+      time: sim.time,
+      hasTarget: !!sim.target(player, 60),
     };
-  let n = 0;
-  const t0 = Date.now(),
-    seen = {};
-  while ((await st()) === 'race' && Date.now() - t0 < 150000) {
-    const s = await p.evaluate(() => {
-      const s = __g.sim,
-        r = s.player,
-        T = __g.world.track,
-        q = T.at(r.idx + 20),
-        e = Math.atan2(q.x - r.x, q.z - r.z) - r.yaw,
-        g = T.surface(r.x, r.z);
-      return {
-        e: Math.atan2(Math.sin(e), Math.cos(e)),
-        h: r.y - g,
-        it: !!r.item,
-        sk: r.skill,
-        t: s.time,
-        tgt: !!s.target(r, 60),
-        rank: r.rank,
-        fin: r.finished,
-        u: r.idx / T.N,
-      };
-    });
-    await hold('ArrowLeft', s.e > 0.07);
-    await hold('ArrowRight', s.e < -0.07);
-    await hold('Space', Math.abs(s.e) > 0.22);
-    await hold('ArrowUp', s.h < 3.5);
-    await hold('ArrowDown', s.h > 8);
-    await hold('KeyF', s.tgt);
-    if (s.it && n % 12 === 0) {
-      await p.keyboard.press('KeyE');
-      seen.E = 1;
+  });
+
+// Lái tới khi về đích, trả về các phím đặc biệt đã bấm
+async function drive(stage) {
+  const heldKeys = new Set();
+  const usedKeys = new Set();
+  const shotTimes = new Set();
+  const hold = async (key, isDown) => {
+    if (heldKeys.has(key) === isDown) return;
+    if (isDown) heldKeys.add(key);
+    else heldKeys.delete(key);
+    await page.keyboard[isDown ? 'down' : 'up'](key);
+  };
+  const tap = async (key) => {
+    await page.keyboard.press(key);
+    usedKeys.add(key);
+  };
+  const startTime = Date.now();
+  for (let i = 0; (await readState()) === 'race' && Date.now() - startTime < MAX_RACE_MS; i++) {
+    const view = await observe();
+    await hold('ArrowLeft', view.turn > 0.07);
+    await hold('ArrowRight', view.turn < -0.07);
+    await hold('Space', Math.abs(view.turn) > 0.22);
+    await hold('ArrowUp', view.height < 3.5);
+    await hold('ArrowDown', view.height > 8);
+    await hold('KeyF', view.hasTarget);
+    if (view.hasItem && i % 12 === 0) await tap('KeyE');
+    if (view.skill >= 1) await tap('KeyQ');
+    if (i % 90 === 60) await tap('ShiftLeft');
+    const shotIndex = Math.floor(view.time / 7);
+    if (!shotTimes.has(shotIndex)) {
+      shotTimes.add(shotIndex);
+      await takeShot(`6-race-${stage}-${String(shotIndex).padStart(2, '0')}`);
     }
-    if (s.sk >= 1) {
-      await p.keyboard.press('KeyQ');
-      seen.Q = 1;
-    }
-    if (n % 90 === 60) {
-      await p.keyboard.press('ShiftLeft');
-      seen.Shift = 1;
-    }
-    const k = Math.floor(s.t / 7);
-    if (!seen['s' + k]) {
-      seen['s' + k] = 1;
-      await shot(`6-dua-c${ch}-${String(k).padStart(2, '0')}`);
-    }
-    n++;
-    await p.waitForTimeout(40);
+    await sleep(40);
   }
-  for (const k in held) if (held[k]) await p.keyboard.up(k);
-  await p.waitForTimeout(1200);
-  await shot('7-ket-qua-c' + ch);
-  Object.keys(seen)
-    .filter((k) => k[0] !== 's')
-    .forEach((k) => phim.add(k));
-  kq.push(
-    await p.evaluate(() => ({
-      duong: __g.G.track,
-      hang: __g.sim.player.rank,
-      giay: +__g.sim.player.finished.toFixed(2),
+  for (const key of heldKeys) await page.keyboard.up(key);
+  return usedKeys;
+}
+
+await openRace();
+const results = [];
+const usedKeys = new Set();
+const stageCount = mode === 'tour' ? 2 : 1;
+for (let stage = 1; stage <= stageCount; stage++) {
+  if (stage > 1) {
+    await page.click('.res .pri');
+    await sleep(900);
+    await takeShot('8-next-stage');
+    await skipIntro();
+  }
+  for (const key of await drive(stage)) usedKeys.add(key);
+  await sleep(1200);
+  await takeShot(`7-result-${stage}`);
+  results.push(
+    await page.evaluate(() => ({
+      đường: __g.game.trackId,
+      hạng: __g.sim.player.rank,
+      giây: +__g.sim.player.finished.toFixed(2),
     })),
   );
 }
+const stats = await page.evaluate(() => __g.stats);
 console.log(
   JSON.stringify({
-    mode,
-    trang_thai: await st(),
-    ket_qua: kq,
-    fps: await p.evaluate(() => Math.round(__g.stat.n / __g.stat.t)),
-    khung_cham_nhat_ms: await p.evaluate(() => Math.round(__g.stat.worst * 1000)),
-    phim: [...phim],
-    loi: err,
+    'chế độ': mode,
+    'màn cuối': await readState(),
+    'kết quả': results,
+    FPS: Math.round(stats.frames / stats.seconds),
+    'khung chậm nhất (ms)': Math.round(stats.worst * 1000),
+    'phím đã dùng': [...usedKeys],
+    lỗi: errors,
   }),
 );
-await b.close();
+await browser.close();

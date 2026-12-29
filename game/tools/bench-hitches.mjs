@@ -1,136 +1,164 @@
 // Tìm khung khựng từ lúc xuất phát tới hết một vòng, mỗi lần một trình duyệt mới mở.
 // Bấm Space sau 0,7 giây ở màn giới thiệu: trường hợp khó nhất, game có rất ít thời gian chuẩn bị.
-// Kèm thời gian JS của game trong khung đó và tải của cả máy (CPU, GPU) quanh lúc đó, để phân biệt do game hay do máy bận.
-// Dùng: node game/tools/bench-hitches.mjs [url] [số lần] [ngưỡng ms] [giây tối đa] [garden|night|cả hai]
-import { createRequire } from 'module';
-import os from 'os';
+// Kèm thời gian JS của game trong khung đó và tải của cả máy (CPU, GPU) quanh lúc đó,
+// để phân biệt do game hay do máy bận.
+// Dùng: node game/tools/bench-hitches.mjs [url] [số lần] [ngưỡng ms] [giây tối đa] [garden|night]
 import { execFile } from 'child_process';
-const { chromium } = createRequire(new URL('../package.json', import.meta.url))('playwright-core');
-const [url = 'http://127.0.0.1:5199/?q=2', lan = '3', nguong = '34', toi = '90', duong = ''] =
-  process.argv.slice(2);
-let xau = 0;
-// Mẫu tải máy mỗi 0,5 giây
-const tai = [];
-let c0 = os.cpus();
-const nhip = setInterval(() => {
-  const c = os.cpus();
-  let r = 0,
-    a = 0;
-  c.forEach((x, i) => {
-    for (const k in x.times) {
-      const d = x.times[k] - c0[i].times[k];
-      a += d;
-      if (k !== 'idle') r += d;
+import os from 'os';
+import { average, DEFAULT_URL, launchBrowser, openPage, raceUrl } from './browser.mjs';
+
+const [
+  url = DEFAULT_URL + '?q=2',
+  runCount = '3',
+  thresholdMs = '34',
+  maxSeconds = '90',
+  onlyTrack = '',
+] = process.argv.slice(2);
+// Trên mức này người chơi thấy rõ là khựng
+const HITCH_MS = 50;
+const LOAD_SAMPLE_MS = 500;
+const LOAD_WINDOW_MS = 700;
+
+const loadSamples = [];
+let previousCpus = os.cpus();
+
+function sampleLoad() {
+  const cpus = os.cpus();
+  let busy = 0;
+  let total = 0;
+  cpus.forEach(({ times }, i) => {
+    for (const kind in times) {
+      const elapsed = times[kind] - previousCpus[i].times[kind];
+      total += elapsed;
+      if (kind !== 'idle') busy += elapsed;
     }
   });
-  c0 = c;
-  const m = { t: Date.now(), cpu: Math.round((r / a) * 100) };
-  tai.push(m);
+  previousCpus = cpus;
+  const sample = { time: Date.now(), cpu: Math.round((busy / total) * 100), gpu: '?' };
+  loadSamples.push(sample);
   execFile(
     'nvidia-smi',
     ['--query-gpu=utilization.gpu', '--format=csv,noheader,nounits'],
     { windowsHide: true },
-    (e, o) => {
-      m.gpu = e ? '?' : +o;
+    (error, output) => {
+      if (!error) sample.gpu = +output;
     },
   );
-}, 500);
-for (let k = 0; k < +lan; k++)
-  for (const tr of ['garden', 'night'].filter((x) => !duong || x === duong)) {
-    const b = await chromium.launch({
-        channel: 'chrome',
-        headless: true,
-        args: [
-          '--use-angle=d3d11',
-          '--ignore-gpu-blocklist',
-          '--mute-audio',
-          '--disable-gpu-shader-disk-cache',
-        ],
-      }),
-      p = await b.newPage({ viewport: { width: 1280, height: 720 } });
-    p.on('pageerror', (e) => console.log('LỖI', e.message));
-    const u = new URL(url);
-    u.searchParams.set('go', tr);
-    u.searchParams.set('auto', '');
-    u.searchParams.set('laps', '1');
-    u.searchParams.set('p', String((k * 3 + (tr === 'night' ? 1 : 0)) % 8));
-    await p.goto(u.href);
-    await p.waitForFunction('window.__g?.sim', null, { timeout: 60000 });
-    await p.evaluate(() => {
-      const L = (window.__L = []),
-        S = __g.sim,
-        f = S.emit,
-        N = (window.__N = { n: 0, t: 0 });
-      let ev = [],
-        l = performance.now(),
-        pr = 0,
-        tx = 0,
-        ge = 0;
-      S.emit = function (t, o) {
-        ev.push(t);
-        return f.call(this, t, o);
-      };
-      let js = 0;
-      const c = __g.post.c,
-        ve = c.render.bind(c);
-      c.render = (d) => {
-        const a = performance.now();
-        ve(d);
-        js = performance.now() - a;
-      };
-      const vong = (t) => {
-        const i = __g.R.info,
-          d = t - l;
-        l = t;
-        if (__g.G.state === 'race') {
-          N.n++;
-          N.t += d;
-          if (d > 30)
-            L.push([
-              S.time,
-              d,
-              i.programs.length - pr,
-              i.memory.textures - tx,
-              i.memory.geometries - ge,
-              [...new Set(ev)].join(','),
-              js,
-              Date.now(),
-            ]);
-        }
-        pr = i.programs.length;
-        tx = i.memory.textures;
-        ge = i.memory.geometries;
-        ev = [];
-        requestAnimationFrame(vong);
-      };
-      requestAnimationFrame(vong);
-    });
-    await p.waitForFunction('__g.G.t > 0.7');
-    await p.keyboard.press('Space');
-    await p.waitForFunction(
-      (m) => __g.G.state === 'result' || __g.G.done || __g.sim.time > m,
-      +toi,
-      { timeout: 200000 },
-    );
-    const { L, N } = await p.evaluate('({L:__L,N:__N})');
-    await b.close();
-    const H = L.filter((x) => x[1] > +nguong),
-      max = Math.max(0, ...L.map((x) => x[1]));
-    if (max > 50) xau++;
+}
+
+// Chạy trong trang: ghi mọi khung dài hơn 30 ms cùng những gì vừa được nạp và sự kiện vừa xảy ra
+function installRecorder() {
+  const { sim, game } = __g;
+  const { composer } = __g.post;
+  const { info } = __g.renderer;
+  const recorder = { slowFrames: [], frameCount: 0, totalMs: 0 };
+  window.__recorder = recorder;
+
+  let events = [];
+  const emit = sim.emit;
+  sim.emit = function recordEvent(type, data) {
+    events.push(type);
+    return emit.call(this, type, data);
+  };
+
+  let renderMs = 0;
+  const render = composer.render.bind(composer);
+  composer.render = (dt) => {
+    const startTime = performance.now();
+    render(dt);
+    renderMs = performance.now() - startTime;
+  };
+
+  const readCounts = () => ({
+    programs: info.programs.length,
+    textures: info.memory.textures,
+    geometries: info.memory.geometries,
+  });
+  let counts = { programs: 0, textures: 0, geometries: 0 };
+  let previousTime = performance.now();
+  const recordFrame = (time) => {
+    const frameMs = time - previousTime;
+    const current = readCounts();
+    previousTime = time;
+    if (game.state === 'race') {
+      recorder.frameCount++;
+      recorder.totalMs += frameMs;
+      if (frameMs > 30)
+        recorder.slowFrames.push({
+          simTime: sim.time,
+          frameMs,
+          programs: current.programs - counts.programs,
+          textures: current.textures - counts.textures,
+          geometries: current.geometries - counts.geometries,
+          events: [...new Set(events)].join(','),
+          renderMs,
+          wallTime: Date.now(),
+        });
+    }
+    counts = current;
+    events = [];
+    requestAnimationFrame(recordFrame);
+  };
+  requestAnimationFrame(recordFrame);
+}
+
+async function recordRace(track, plane) {
+  const browser = await launchBrowser(['--disable-gpu-shader-disk-cache']);
+  const { page, errors } = await openPage(browser, { viewport: { width: 1280, height: 720 } });
+  await page.goto(raceUrl(url, { go: track, laps: 1, p: plane }));
+  await page.waitForFunction('window.__g?.sim', null, { timeout: 60000 });
+  await page.evaluate(installRecorder);
+  await page.waitForFunction('__g.game.introTime > 0.7');
+  await page.keyboard.press('Space');
+  await page.waitForFunction(
+    (limit) => __g.game.state === 'result' || __g.game.finishElapsed || __g.sim.time > limit,
+    +maxSeconds,
+    { timeout: 200000 },
+  );
+  const recorder = await page.evaluate(() => window.__recorder);
+  await browser.close();
+  errors.forEach((error) => console.log(error));
+  return recorder;
+}
+
+function describeFrame(frame) {
+  const load = loadSamples
+    .filter((sample) => Math.abs(sample.time - frame.wallTime) < LOAD_WINDOW_MS)
+    .map((sample) => `CPU ${sample.cpu}% GPU ${sample.gpu}%`)
+    .join(', ');
+  return [
+    `    giây ${frame.simTime.toFixed(2)}: ${Math.round(frame.frameMs)} ms`,
+    `shader+${frame.programs} ảnh+${frame.textures} lưới+${frame.geometries}`,
+    `${frame.events}  | lệnh vẽ ${frame.renderMs.toFixed(1)} ms, máy lúc đó: ${load}`,
+  ].join('  ');
+}
+
+const averageLoad = (key) =>
+  Math.round(
+    average(loadSamples.map((sample) => (Number.isFinite(sample[key]) ? sample[key] : 0))),
+  );
+
+let badRunCount = 0;
+const loadTimer = setInterval(sampleLoad, LOAD_SAMPLE_MS);
+for (let run = 0; run < +runCount; run++)
+  for (const track of ['garden', 'night'].filter((name) => !onlyTrack || name === onlyTrack)) {
+    const plane = (run * 3 + (track === 'night' ? 1 : 0)) % 8;
+    const { slowFrames, frameCount, totalMs } = await recordRace(track, plane);
+    const worstMs = Math.max(0, ...slowFrames.map((frame) => frame.frameMs));
+    const hitchCount = slowFrames.filter((frame) => frame.frameMs > HITCH_MS).length;
+    if (hitchCount) badRunCount++;
     console.log(
-      `lần ${k + 1} ${tr.padEnd(6)} ${Math.round((N.n / N.t) * 1000)} FPS  chậm nhất ${Math.round(max)} ms  số khung > 50 ms: ${L.filter((x) => x[1] > 50).length}`,
+      `lần ${run + 1} ${track.padEnd(6)} ${Math.round((frameCount / totalMs) * 1000)} FPS  chậm nhất ${Math.round(worstMs)} ms  số khung > ${HITCH_MS} ms: ${hitchCount}`,
     );
-    H.forEach((x) =>
-      console.log(
-        `    giây ${x[0].toFixed(2)}: ${Math.round(x[1])} ms  shader+${x[2]} ảnh+${x[3]} lưới+${x[4]}  ${x[5]}  | lệnh vẽ ${x[6].toFixed(1)} ms, máy lúc đó: ${tai
-          .filter((m) => Math.abs(m.t - x[7]) < 700)
-          .map((m) => `CPU ${m.cpu}% GPU ${m.gpu}%`)
-          .join(', ')}`,
-      ),
+    slowFrames
+      .filter((frame) => frame.frameMs > +thresholdMs)
+      .forEach((frame) => console.log(describeFrame(frame)));
+    console.log(
+      `    tải trung bình của máy: CPU ${averageLoad('cpu')}% GPU ${averageLoad('gpu')}%`,
     );
-    const tb = (k) => Math.round(tai.reduce((a, m) => a + (+m[k] || 0), 0) / tai.length);
-    console.log(`    tải trung bình của máy: CPU ${tb('cpu')}% GPU ${tb('gpu')}%`);
-    tai.length = 0;
+    loadSamples.length = 0;
   }
-clearInterval(nhip);
-console.log(xau ? `CÒN KHỰNG ở ${xau} lần` : 'ĐẠT: không khung nào quá 50 ms');
+clearInterval(loadTimer);
+console.log(
+  badRunCount ? `CÒN KHỰNG ở ${badRunCount} lần` : `ĐẠT: không khung nào quá ${HITCH_MS} ms`,
+);
